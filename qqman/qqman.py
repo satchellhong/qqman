@@ -14,6 +14,49 @@ from matplotlib import colors
 from .biostats import ppoints
 
 
+def _chromosome_sort_key(label):
+    """Order numeric chromosomes by value, then the rest (X, Y, MT) by name."""
+    name = str(label)
+    if name.lower().startswith("chr"):
+        name = name[3:]
+    try:
+        value = float(name)
+        if np.isfinite(value):
+            return (0, value, "")
+        return (1, 0.0, name)
+    except ValueError:
+        return (1, 0.0, name)
+
+
+def _real_numeric(series, label):
+    """Reject complex values instead of silently discarding imaginary parts."""
+    numeric = pd.to_numeric(series, errors="raise")
+    if pd.api.types.is_complex_dtype(numeric.dtype):
+        raise ValueError("[ERROR]: {0} must contain real numbers.".format(label))
+    return numeric
+
+
+def _valid_p_values(values, label):
+    """Keep finite 0 < p <= 1; never fabricate a p-value for zero."""
+    finite = np.isfinite(values)
+    nonpositive = finite & (values <= 0)
+    other_invalid = ~finite | (values > 1)
+    if nonpositive.any():
+        print(
+            "[WARNING]: {0} {1} with P <= 0 can't be shown on a -log10 scale "
+            "and are left out of the plot. P=0 may indicate numerical underflow; "
+            "use original higher-precision p-values if available.".format(
+                int(nonpositive.sum()), label
+            )
+        )
+    if other_invalid.any():
+        print(
+            "[WARNING]: {0} {1} with non-finite P or P > 1 are left out of the "
+            "plot.".format(int(other_invalid.sum()), label)
+        )
+    return finite & (values > 0) & (values <= 1)
+
+
 def manhattan(
     assoc,
     out=False,
@@ -39,14 +82,20 @@ def manhattan(
     **kwargs,
 ):
 
-    if not (isinstance(cmap_var, (numbers.Number, list))):
-        raise Exception("[ERROR]: cmap_var should either be list or number.")
+    if isinstance(cmap_var, list):
+        if not cmap_var:
+            raise ValueError("[ERROR]: cmap_var must not be an empty list.")
+    elif not isinstance(cmap_var, numbers.Real) or not np.isfinite(cmap_var) or cmap_var <= 0:
+        raise ValueError("[ERROR]: cmap_var must be a finite positive number or nonempty list.")
+
+    if not isinstance(gap, numbers.Real) or not np.isfinite(gap) or gap < 0:
+        raise ValueError("[ERROR]: gap must be finite and nonnegative.")
 
     list_color = []
     if cmap:
         try:
             if isinstance(cmap_var, numbers.Number):
-                step = int(len(cmap.colors) / cmap_var)
+                step = max(1, int(len(cmap.colors) / cmap_var))
 
                 for i, color in enumerate(cmap.colors):
                     if i % step == 0:
@@ -56,7 +105,7 @@ def manhattan(
 
         except AttributeError:
             if isinstance(cmap_var, numbers.Number):
-                step = int(256 / cmap_var)
+                step = max(1, int(256 / cmap_var))
 
                 for i in range(256):
                     if i % step == 0:
@@ -69,7 +118,7 @@ def manhattan(
             if cmap_var == 2:
                 list_color = [colors.to_hex(cmap(0)[:3]), colors.to_hex(cmap(80)[:3])]
             else:
-                step = int(256 / cmap_var)
+                step = max(1, int(256 / cmap_var))
 
                 for i in range(256):
                     if i % step == 0:
@@ -83,7 +132,7 @@ def manhattan(
     if isinstance(assoc, str):
         df_assoc = pd.read_csv(assoc, header=0, sep=r"\s+")
     elif isinstance(assoc, pd.DataFrame):
-        df_assoc = assoc
+        df_assoc = assoc.copy()
     else:
         raise Exception(
             "[ERROR]: assoc must be either string(path) or pandas.DataFrame."
@@ -98,16 +147,36 @@ def manhattan(
     if col_snp not in df_assoc.columns:
         print("[WARNING]: Column '{0}' not found!".format(col_snp))
 
-    df_assoc[col_chr] = df_assoc[col_chr].astype("category")
-    df_assoc[col_bp] = df_assoc[col_bp].astype(int)
-    df_assoc[col_p] = df_assoc[col_p].astype(float)
+    if df_assoc.empty:
+        raise ValueError("[ERROR]: assoc is empty.")
+    if df_assoc[col_chr].isna().any():
+        raise ValueError("[ERROR]: Missing chromosome labels; check the chromosome column.")
+
+    if not isinstance(df_assoc[col_chr].dtype, pd.CategoricalDtype):
+        chroms = sorted(df_assoc[col_chr].dropna().unique(), key=_chromosome_sort_key)
+        df_assoc[col_chr] = pd.Categorical(df_assoc[col_chr], categories=chroms)
+    # Sort numeric coordinates without truncating fractional positions or
+    # casting large unsigned coordinates to a platform-dependent integer.
+    bp = _real_numeric(df_assoc[col_bp], col_bp)
+    bp_values = bp.to_numpy(dtype=float, na_value=np.nan)
+    if not np.isfinite(bp_values).all() or (bp_values < 0).any():
+        raise ValueError("[ERROR]: Positions must be finite and nonnegative.")
+    df_assoc[col_bp] = bp
+    p_vals = _real_numeric(df_assoc[col_p], col_p).to_numpy(
+        dtype=float, na_value=np.nan
+    )
+    valid = _valid_p_values(p_vals, "SNPs")
+    if not valid.any():
+        raise ValueError("[ERROR]: No valid p-values to plot (0 < P <= 1 required).")
+    # Preserve original SNP positions, including those with invalid p-values.
+    df_assoc[col_p] = np.where(valid, p_vals, np.nan)
     df_assoc = df_assoc.sort_values([col_chr, col_bp])
 
     chr_len = [
         len(df_assoc[df_assoc[col_chr] == cChr]) for cChr in df_assoc[col_chr].unique()
     ]
 
-    weight_gap = int(min(chr_len) / 100)
+    weight_gap = max(1, int(min(chr_len) / 100))
 
     list_ind = []
     for cChr in df_assoc[col_chr].unique():
@@ -116,8 +185,10 @@ def manhattan(
             last_ind + num for num in range(len(df_assoc[df_assoc[col_chr] == cChr]))
         ]
 
-    df_assoc["IND"] = list_ind
-    df_assoc["LOG_P"] = -np.log10(df_assoc[col_p])
+    # Use separate arrays so valid custom column names (IND, LOG_P, etc.)
+    # cannot collide with internal plotting coordinates.
+    positions = np.asarray(list_ind)
+    log_p_values = -np.log10(df_assoc[col_p].to_numpy(dtype=float))
 
     if is_ax:
         fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(12, 12))
@@ -127,13 +198,14 @@ def manhattan(
     x_ticks, x_labels = [], []
 
     for i, cChr in enumerate(df_assoc[col_chr].unique()):
-        ind = df_assoc[df_assoc[col_chr] == cChr]["IND"]
-        log_p = df_assoc[df_assoc[col_chr] == cChr]["LOG_P"]
+        mask = (df_assoc[col_chr] == cChr).to_numpy(dtype=bool)
+        ind = positions[mask]
+        log_p = log_p_values[mask]
 
         ax.scatter(
             ind, log_p, marker=".", s=point_size, color=list_color[i % len(list_color)], **kwargs
         )
-        x_ticks.append(ind.iloc[0] + (ind.iloc[-1] - ind.iloc[0]) / 2)
+        x_ticks.append(ind[0] + (ind[-1] - ind[0]) / 2)
         x_labels.append(cChr)
 
     # x_padding = len(list_ind) / 63
@@ -168,17 +240,16 @@ def manhattan(
     if is_ax:
         fig.tight_layout()
 
-    if show:
-        plt.show()
-
-    if out:
-        out_str = os.fspath(out)
-        fmt = out_str.rsplit(".", 1)[-1] if "." in out_str else "png"
-        plt.savefig(out, format=fmt)
-
-    if is_ax:
-        plt.clf()
-        plt.close()
+    try:
+        if out:
+            out_str = os.fspath(out)
+            fmt = os.path.splitext(out_str)[1][1:] or "png"
+            fig.savefig(out, format=fmt)
+        if show:
+            plt.show()
+    finally:
+        if is_ax:
+            plt.close(fig)
 
 
 def qqplot(
@@ -200,33 +271,40 @@ def qqplot(
         raise Exception("[ERROR]: Either of the ax, show, and out must have a value.")
 
     is_ax = ax is False or ax is None
-    p_vals = None
     if isinstance(assoc, str):
         df_assoc = pd.read_csv(assoc, header=0, sep=r"\s+")
-        p_vals = df_assoc[col_p].dropna()
-        p_vals = p_vals[(p_vals > 0) & (p_vals < 1)]
-
+        raw_p = df_assoc[col_p]
     elif isinstance(assoc, pd.DataFrame):
-        p_vals = assoc[col_p].dropna()
-        p_vals = p_vals[(p_vals > 0) & (p_vals < 1)]
+        raw_p = assoc[col_p]
     elif isinstance(assoc, pd.Series):
-        p_vals = assoc.dropna()
-        p_vals = p_vals[(p_vals > 0) & (p_vals < 1)]
+        raw_p = assoc
     else:
-        p_vals = [ele for ele in assoc if 0 < ele < 1]
+        raw_p = pd.Series(assoc, dtype=object)
+
+    values = _real_numeric(raw_p, col_p).to_numpy(dtype=float, na_value=np.nan)
+    p_vals = values[_valid_p_values(values, "p-values")]
+    if len(p_vals) == 0:
+        raise ValueError("[ERROR]: No p-values between 0 and 1 to plot (1 inclusive).")
 
     observed = -np.log10(np.sort(np.array(p_vals)))
     expected = -np.log10(ppoints(len(p_vals)))
 
     x_padding = (np.nanmax(expected) - np.nanmin(expected)) / 12
     y_padding = (np.nanmax(observed) - np.nanmin(observed)) / 12
+    # A singleton or constant series has zero span; avoid singular limits.
+    if x_padding == 0:
+        x_padding = max(0.1, abs(float(expected[0])) / 12)
+    if y_padding == 0:
+        y_padding = max(0.1, abs(float(observed[0])) / 12)
 
     if is_ax:
         fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(12, 12))
     else:
         fig = ax.figure
 
-    ax.scatter(expected, observed, c="k", **kwargs)
+    if "color" not in kwargs:
+        kwargs.setdefault("c", "k")
+    ax.scatter(expected, observed, **kwargs)
 
     xlim_min = np.nanmin(expected) - x_padding
     xlim_max = np.nanmax(expected) + x_padding
@@ -251,17 +329,16 @@ def qqplot(
     if is_ax:
         fig.tight_layout()
 
-    if show:
-        plt.show()
-
-    if out:
-        out_str = os.fspath(out)
-        fmt = out_str.rsplit(".", 1)[-1] if "." in out_str else "png"
-        plt.savefig(out, format=fmt)
-
-    if is_ax:
-        plt.clf()
-        plt.close()
+    try:
+        if out:
+            out_str = os.fspath(out)
+            fmt = os.path.splitext(out_str)[1][1:] or "png"
+            fig.savefig(out, format=fmt)
+        if show:
+            plt.show()
+    finally:
+        if is_ax:
+            plt.close(fig)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "qqman"
-version = "1.1.0"
+version = "1.1.1"
 description = "Draws Manhattan plot and QQ plot using plink assoc output"
 readme = "README.md"
 license = {text = "MIT"}
@@ -26,6 +26,8 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
     "Topic :: Scientific/Engineering :: Visualization",
 ]
@@ -33,7 +35,7 @@ keywords = ["bioinformatics", "gwas", "manhattan plot", "qq plot", "visualizatio
 
 dependencies = [
     "numpy>=1.23.5,<3.0.0",
-    "pandas>=1.5.3,<3.0.0",
+    "pandas>=1.5.3,<4.0.0",
     "matplotlib>=3.7.0,<4.0.0",
 ]
 

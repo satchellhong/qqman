@@ -1,293 +1,184 @@
-<h1 style="text-align:center">qqman for Python</h1>
+# qqman for Python
 
-![Install with pypi or anaconda](https://img.shields.io/badge/version-v1.1.0-green)
-![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+[![PyPI](https://img.shields.io/badge/PyPI-qqman-blue)](https://pypi.org/project/qqman/) [![Documentation](https://img.shields.io/badge/docs-1.1.1-green)](https://pypi.org/project/qqman/1.1.1/) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-## About
+A lightweight Python library for visualizing genome-wide association study (GWAS) results with Manhattan and quantile–quantile (QQ) plots. Accepts PLINK-style whitespace-delimited association files and pandas DataFrames; QQ plots also accept Series, NumPy arrays, and lists. Inspired by the [R qqman package](https://github.com/stephenturner/qqman).
 
-qqman is a Python library for drawing Manhattan plots and QQ plots from GWAS association data (PLINK --assoc output or any DataFrame with chromosome/basepair/p-value columns). Inspired by the R package [r-qqman](https://github.com/stephenturner/qqman).
+**This documentation describes qqman 1.1.1 (the 1.x maintenance series).** It preserves the existing public API and rank-based Manhattan layout. A separate 2.x major revision is planned for physical base-pair coordinates and an explicit p-value representation and underflow policy. Those 2.x features are **not** available in 1.1.1.
 
-**Author**: [Seokchol Hong](https://github.com/satchellhong)
+## Choose the version for your workflow
 
----
-## Contents
-1. [Introduction](#h1)<br>
-1.1. [Installation](#h11)<br>
-1.2. [Requirements](#h12)<br>
-1.3. [Features](#h13)<br>
-2. [Manhattan Plot](#h2)<br>
-2.1. [Parameters](#h21)<br>
-2.2. [Examples](#h22)<br>
-3. [QQ Plot](#h3)<br>
-3.1. [Parameters](#h31)<br>
-3.2. [Examples](#h32)<br>
----
+| Version | Intended use |
+| --- | --- |
+| `1.1.0` and earlier | Reproduce an existing analysis with the original package version. |
+| `1.1.1` / `1.x` | Maintain the existing API and rank-based layout, with corrected plotting and input-handling bugs and pandas 3 compatibility. |
+| `2.x` (in development) | Planned scientific/API revision; defaults and plot coordinates may change. Consult its migration guide when released. |
 
-## <a name="h1">1. Introduction</a>
+To reproduce this documented release exactly:
 
-### <a name="h11">1.1. Installation</a>
-#### Using pip
-```console
-$ pip install qqman
+```bash
+python -m pip install qqman==1.1.1
 ```
 
-### <a name="h12">1.2. Requirements</a>
-- Python 3.8+
-- matplotlib >= 3.7.0
-- pandas >= 1.5.3
-- numpy >= 1.23.5
+To allow future maintenance updates without automatically installing a major revision:
 
-#### Using uv (recommended - 10-100x faster)
-```console
-$ pip install uv
-$ uv pip install qqman
+```bash
+python -m pip install 'qqman>=1.1.1,<2'
 ```
 
-#### Using pip
-```console
-$ pip install qqman
+On Windows Command Prompt, use double quotes around the version constraint. For an established analysis, keep the exact qqman and dependency versions in your environment or lock file. Installing a new release does not modify already-installed environments; the bug fixes below can nevertheless change results when you deliberately upgrade.
+
+## Installation and compatibility
+
+```bash
+python -m pip install qqman
 ```
 
-All dependencies will be installed automatically.
+The unpinned command installs the newest compatible PyPI release, which may eventually be 2.x. To use the API documented here, prefer the version constraints above.
 
-### <a name="h13">1.3. Features</a>
-1. [Manhattan Plot](#h2)<br>
-2. [QQ Plot](#h3)<br>
+| Dependency | Supported requirement in 1.1.1 |
+| --- | --- |
+| Python | >=3.8 |
+| NumPy | >=1.23.5, <3 |
+| pandas | >=1.5.3, <4 |
+| Matplotlib | >=3.7, <4 |
 
-## <a name="h2">2. Manhattan Plot</a>
+Python 3.8–3.14 and representative dependency combinations are tested in CI; pandas 3 requires a sufficiently recent Python version. Existing 1.1.0 wheel/sdist upgrade and downgrade paths are also tested on Linux, macOS and Windows. See [validation runs](https://github.com/satchellhong/qqman/actions/workflows/validation.yml). These checks cover representative environments, not every possible dependency combination.
 
-Draws Manhattan plot from PLINK --assoc output or any assoc formatted data that contains [chromosome/basepair/p-value] as columns.
+## Quick start
 
-### <a name="h21">2.1. Parameters</a>
-<table style="border-collapse: collapse; border: none; text-align: left;">
-<tr>
-<th>
-<code>assoc</code> : string or pandas.DataFrame
-</th>
-<th>
-- Input file path and name of the Plink assoc output.<br>
-- Pandas DataFrame with columns [chromosome/basepair/p-value]
-</th>
-</tr>
-<tr>
-<th><code>out</code> : string<br>( optional )</th>
-<th>Output path and file name of the plot. (ie. out="./Manhattan.png")</th>
-</tr>
-<tr>
-<th><code>cmap</code> : Colormap<br>( optional : default=Greys_r )</th>
-<th>A Colormap instance or registered colormap name. matplotlib.cm.get_cmap()</th>
-</tr>
-<tr>
-<th><code>cmap_var</code> : int or list<br>( optional : default=2 )</th>
-<th>int : Number of colors to use<br>list : Specific colors to use in colormap</th>
-</tr>
-<tr>
-<th><code>show</code> : bool<br>( optional )</th>
-<th>If true, the plot will be shown on your screen. (This option doesn't work in CUI environment.)</th>
-</tr>
-<tr>
-<th><code>gap</code> : float<br>( optional : default=10)</th>
-<th>A size of gaps between the group of scatter markers of each chromosome in Manhattan plot</th>
-</tr>
-<tr>
-<th><code>ax</code> : subplot<br>( optional )</th>
-<th>If given, this subplot is used to plot in instead of a new figure being created.</th>
-</tr>
-<tr>
-<th><code>title</code> : string<br>( optional )</th>
-<th>A title of the plot.</th>
-</tr>
-<tr>
-<th><code>title_size</code> : int<br>( optional )</th>
-<th>A size of the title of the plot.</th>
-</tr>
-<tr>
-<th><code>label_size</code> : int<br>( optional )</th>
-<th>A size of x and y labels of the plot.</th>
-</tr>
-<tr>
-<th><code>xtick_size</code> : int<br>( optional )</th>
-<th>A size of xtick labels.</th>
-</tr>
-<tr>
-<th><code>ytick_size</code> : int<br>( optional )</th>
-<th>A size of ytick labels.</th>
-</tr>
-<tr>
-<th><code>xrotation</code> : float<br>( optional )</th>
-<th>A rotation degree of xtick labels.</th>
-</tr>
-<tr>
-<th><code>yrotation</code> : float<br>( optional )</th>
-<th>A rotation degree of ytick labels.</th>
-</tr>
-<tr>
-<th><code>col_chr</code> : string<br>( optional : default="CHR" )</th>
-<th>A string denoting the column name for the chromosome. Defaults to PLINK’s "CHR" Said column must be numeric.<br>
- If you have X, Y, or MT chromosomes, be sure to renumber these 23, 24, 25, etc.
-</th>
-</tr>
-<tr>
-<th><code>col_bp</code> : string<br>( optional : default="BP" )</th>
-<th>A string denoting the column name for the chromosomal position. Defaults to PLINK’s "BP" Said column must be numeric.</th>
-</tr>
-<tr>
-<th><code>col_p</code> : string<br>( optional : default="P" )</th>
-<th>A string denoting the column name for the p-value. Defaults to PLINK’s "P" Said column must be numeric.</th>
-</tr>
-<tr>
-<th><code>col_snp</code> : string<br>( optional : default="SNP" )</th>
-<th>A string denoting the column name for the SNP name (rs number). Defaults to PLINK's "SNP" Said column should be a character</th>
-</tr>
-<tr>
-<th><code>point_size</code> : int<br>( optional : default=8 )</th>
-<th>The size of the scatter plot markers in the Manhattan plot</th>
-</tr>
-<tr>
-<th><code>suggestiveline</code> : string<br>( optional : default=-log_10(1e-5) )</th>
-<th>Where to draw a "suggestive" line. Set to False to disable.</th>
-</tr>
-<tr>
-<th><code>genomewideline</code> : string<br>( optional : default=-log_10(5e-8) )</th>
-<th>Where to draw a "genome-wide sigificant" line. Set to False to disable.</th>
-</tr>
-</table>
+The following example is self-contained and uses synthetic data, not real association results.
 
-### <a name="h22">2.2. Examples</a>
-
-#### 2.2.1. Simple
 ```python
-from qqman import qqman
-
-if __name__ == "__main__":
-	qqman.manhattan("../../temp.assoc",out="./Manhattan.png")
-```
-<img src="https://github.com/satchellhong/qqman/blob/master/static/images/Manhattan.png?raw=true" alt="Simple Manhattan Plot" width="600" height="600">
-
-#### 2.2.2. Using Subplot
-```python
-from qqman import qqman
 import pandas as pd
+from qqman import qqman
+
+df = pd.DataFrame({
+    'CHR': [1, 1, 1, 2, 2, 2],
+    'BP': [100, 200, 10000, 100, 800, 2000],
+    'SNP': ['rs1', 'rs2', 'rs3', 'rs4', 'rs5', 'rs6'],
+    'P': [0.42, 1e-6, 0.02, 0.8, 1e-9, 1.0],
+})
+
+qqman.manhattan(df, out='manhattan.png')
+qqman.qqplot(df, out='qqplot.png')
+
+# PLINK-style whitespace-delimited input is also supported.
+df.to_csv('example.assoc', sep=' ', index=False)
+qqman.manhattan('example.assoc', out='manhattan-from-file.png')
+```
+
+## Scientific interpretation in 1.x
+
+### Manhattan plot: rank-based x-axis
+
+Each marker is positioned in chromosome and numeric BP order, with equal spacing between consecutive markers within a chromosome. The `BP` column determines **order**, not physical horizontal distance. Two markers separated by 100 bp and two markers separated by 1 Mb may therefore appear equally spaced. This is the historical Python qqman layout, not the physical BP layout of R qqman.
+
+Use it to visualize the association signal distribution by chromosome and variant order. Do not interpret its horizontal distances as physical base-pair distances or linkage disequilibrium (LD) block widths. LD must be estimated separately from suitable genotype data or an LD reference.
+
+The y-axis is `-log10(P)`. Default reference lines correspond to P = 1e-5 (suggestive) and P = 5e-8 (conventional genome-wide threshold). These defaults are not universally appropriate for every study; specify study-appropriate thresholds in negative-log10 units or disable them.
+
+![Historical rank-based Manhattan plot example](https://raw.githubusercontent.com/satchellhong/qqman/ed654cde2105c52a57b48b0adc33227567ad1317/static/images/Manhattan.png)
+
+*Illustrative example from the earlier 1.x series.*
+
+### QQ plot: expected versus observed significance
+
+The observed coordinates are `-log10` of sorted valid p-values. Expected probabilities follow the [R ppoints convention](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/ppoints.html): `(i - a) / (n + 1 - 2*a)` for `i = 1, ..., n`, with `a = 3/8` for `n <= 10` and `a = 1/2` otherwise. The expected coordinates are their negative base-10 logarithms; the diagonal is the identity line.
+
+This is a diagnostic visualization, not a formal test of population stratification or a substitute for the underlying GWAS model. Departures from the diagonal may have multiple causes.
+
+![Historical QQ plot example](https://raw.githubusercontent.com/satchellhong/qqman/ed654cde2105c52a57b48b0adc33227567ad1317/static/images/QQplot.png)
+
+*Illustrative example from the earlier 1.x series.*
+
+### P-value precision and zero values
+
+Both functions accept **raw p-values**, not precomputed `-log10(P)` values. The valid plotted domain is finite `0 < P <= 1`. In 1.1.1:
+
+- `P = 1` is valid and maps to zero; QQ plots now include it in the sample size.
+- Positive representable binary64 p-values are log-transformed without arbitrary clipping.
+- `P = 0`, negative values, values above one, missing values and infinities are reported and omitted from plotting. Manhattan plots preserve their marker positions; QQ plots recompute expected quantiles using the remaining values.
+- If no valid p-values remain, the function raises an error. Non-numeric or complex inputs are rejected.
+
+A stored zero may represent numerical underflow, not absence of association. **Omitting such markers can hide the most significant associations and affect QQ interpretation.** Use original representable positive p-values when available. If the analysis supplies only `-log10(P)` or values below binary64 representability, do not treat them as raw p-values in this version. Explicit log-space and censored-value support is reserved for the next major revision; 1.x does not reconstruct a lost p-value.
+
+## API reference
+
+Use `from qqman import qqman`. Both functions draw into `ax` when supplied, create an internal figure otherwise, and return `None`. At least one of `ax`, `out`, and `show` must be specified. Saving occurs before showing; a caller-supplied figure is not closed.
+
+### `qqman.manhattan(assoc, ...)`
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `assoc` | required | A whitespace-delimited file path (string) or pandas DataFrame. |
+| `col_chr`, `col_bp`, `col_p` | `CHR`, `BP`, `P` | Required input columns. Chromosome labels may be numeric or strings; categorical order is preserved. Positions must be finite, real and nonnegative. |
+| `col_snp` | `SNP` | Optional variant identifier; a missing column generates a warning. |
+| `gap` | `10` | Inter-chromosome spacing in the rank layout, scaled by marker count; not a BP distance. |
+| `cmap` | `False` | Matplotlib Colormap instance; default uses Greys_r. |
+| `cmap_var` | `2` | Positive color sampling parameter or nonempty list of colors. |
+| `point_size` | `8` | Marker size passed to Matplotlib scatter. |
+| `suggestiveline` | `5` | Suggestive reference line in `-log10(P)` units; `False` disables it. |
+| `genomewideline` | `-log10(5e-8)` | Genome-wide reference line in `-log10(P)` units; `False` disables it. |
+| `**kwargs` | — | Additional Matplotlib scatter arguments; do not duplicate the internally supplied `marker`, `s`, or `color`. |
+
+### `qqman.qqplot(assoc, ...)`
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `assoc` | required | A whitespace-delimited file path (string), pandas DataFrame/Series, one-dimensional NumPy array, or list of raw p-values. |
+| `col_p` | `P` | P-value column for file/DataFrame input. |
+| `**kwargs` | — | Matplotlib scatter arguments, e.g. `s=5`, `color='blue'`. |
+
+### Shared options
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `out` | `False` | Output filename/path-like object. Format is inferred from the extension (e.g. PNG, SVG, PDF); without an extension, PNG is used. |
+| `show` | `False` | Show the plot when a GUI backend is available. |
+| `ax` | `False` | An existing Matplotlib Axes. |
+| `title` | `False` | Plot title. |
+| `xtick_size`, `ytick_size` | `10`, `10` | Tick-label font sizes. |
+| `xrotation`, `yrotation` | `0`, `0` | Tick-label rotation in degrees. |
+| `label_size`, `title_size` | `15`, `20` | Axis-label and title font sizes. |
+
+### Compose plots with Matplotlib
+
+```python
 import matplotlib.pyplot as plt
-
-if __name__ == "__main__":
-	df_assoc = pd.read_csv("../../temp.assoc", header=0, delim_whitespace=True)
-
-	figure, axes = plt.subplots(nrows=2, ncols=2, figsize = (20,20))
-
-	qqman.manhattan("../../temp.assoc", ax=axes[0,0],title="Wider gap 100", gap=100)
-	qqman.manhattan("../../temp.assoc", ax=axes[0,1],title="No lines",suggestiveline=False, genomewideline=False)
-	qqman.manhattan("../../temp.assoc", ax=axes[1,0],title="Different colormap",cmap=plt.get_cmap("jet"),cmap_var=10)
-	qqman.manhattan(df_assoc, ax=axes[1,1],title="From DataFrame with xtick rotation",xrotation=45)
-
-	figure.tight_layout()
-	plt.savefig("./manhattan.png",format="png")
-	plt.clf()
-	plt.close()
-```
-<img src="https://github.com/satchellhong/qqman/blob/master/static/images/SubManhattan.png?raw=true" alt="Simple Manhattan Plot" width="600" height="600">
-
-## <a name="h3">3. QQ Plot</a>
-
-Draws a quantile-quantile plot from p-values of GWAS.
-
-### <a name="h31">3.1. Parameters</a>
-
-<table style="border-collapse: collapse; border: none; text-align: left;">
-<tr>
-<th>
-<code>assoc</code><br>
-types: [string, pandas.DataFrame, numpy.array, list]
-</th>
-<th>
-- Input file path and name of the Plink assoc output.<br>
-- Pandas DataFrame with columns [chromosome/basepair/p-value]
-</th>
-</tr>
-<tr>
-<th><code>out</code> : string<br>( optional )</th>
-<th>Output path and file name of the plot. (ie. out="./Manhattan.png")</th>
-</tr>
-<tr>
-<th><code>point_size</code> : int<br>( optional )</th>
-<th>The size of the scatter graph points (default s=5).</th>
-</tr>
-<tr>
-<th><code>show</code> : bool<br>( optional )</th>
-<th>If true, the plot will be shown on your screen. (This option doesn't work in CUI environment.)</th>
-</tr>
-<tr>
-<th><code>ax</code> : subplot<br>( optional )</th>
-<th>If given, this subplot is used to plot in instead of a new figure being created.</th>
-</tr>
-<tr>
-<th><code>title</code> : string<br>( optional )</th>
-<th>A title of the plot.</th>
-</tr>
-<tr>
-<th><code>title_size</code> : int<br>( optional )</th>
-<th>A size of the title of the plot.</th>
-</tr>
-<tr>
-<th><code>label_size</code> : int<br>( optional )</th>
-<th>A size of x and y labels of the plot.</th>
-</tr>
-<tr>
-<th><code>xtick_size</code> : int<br>( optional )</th>
-<th>A size of xtick labels.</th>
-</tr>
-<tr>
-<th><code>ytick_size</code> : int<br>( optional )</th>
-<th>A size of ytick labels.</th>
-</tr>
-<tr>
-<th><code>xrotation</code> : float<br>( optional )</th>
-<th>A rotation degree of xtick labels.</th>
-</tr>
-<tr>
-<th><code>yrotation</code> : float<br>( optional )</th>
-<th>A rotation degree of ytick labels.</th>
-</tr>
-<tr>
-<th><code>col_p</code> : string<br>( optional : default="P" )</th>
-<th>A string denoting the column name for the p-value. Defaults to PLINK’s "P" Said column must be numeric.</th>
-</tr>
-</table>
-
-### <a name="h32">3.2. Examples</a>
-
-#### 3.2.1. Simple
-```python
-from qqman import qqman
-
-if __name__ == "__main__":
-	qqman.qqplot("../../temp.assoc",out="./QQplot.png")
-```
-
-<img src="https://github.com/satchellhong/qqman/blob/master/static/images/QQplot.png?raw=true" alt="Simple Manhattan Plot" width="600" height="600">
-
-#### 3.2.2. Using Subplot
-```python
-from qqman import qqman
 import pandas as pd
-import matplotlib.pyplot as plt
+from qqman import qqman
 
-if __name__ == "__main__":
-	df_assoc = pd.read_csv("../../temp.assoc", header=0, delim_whitespace=True)
-	p_vals = list(df_assoc['P'])
-
-	figure, axes = plt.subplots(nrows=2, ncols=2, figsize = (20,20))
-
-	qqman.qqplot("../../temp.assoc", ax=axes[0,0],title="From file")
-	qqman.qqplot(p_vals, ax=axes[0,1],title="From list")
-	qqman.qqplot(df_assoc.P, ax=axes[1,0],title="From Series")
-	qqman.qqplot(df_assoc, ax=axes[1,1],title="From DataFrame")
-
-	figure.tight_layout()
-	plt.savefig("./SubQQplot.png",format="png")
-	plt.clf()
-	plt.close()
+df = pd.DataFrame({
+    'CHR': ['1', '2', '10', 'X'],
+    'BP': [100, 150, 200, 1000],
+    'SNP': ['rs1', 'rs2', 'rs3', 'rs4'],
+    'P': [0.5, 1e-8, 0.01, 0.3],
+})
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+qqman.manhattan(df, ax=axes[0], cmap_var=['#4c78a8', '#999999'])
+qqman.qqplot(df['P'], ax=axes[1], color='black', s=10)
+fig.tight_layout()
+fig.savefig('combined.svg')
+plt.close(fig)
 ```
 
-<img src="https://github.com/satchellhong/qqman/blob/master/static/images/SubQQplot.png?raw=true" alt="Simple Manhattan Plot" width="600" height="600">
+## What changed in 1.1.1?
+
+- Compatibility with pandas 3 while retaining the previous minimum Python and core dependency requirements.
+- Natural numeric chromosome ordering (including numeric strings and `chr` prefixes), preserving explicit categorical ordering.
+- Correct valid `P=1` handling, clearer invalid-input diagnostics, and no arbitrary replacement of zero p-values.
+- Fixed figure ownership and output format detection, small-chromosome spacing, custom scatter colors and several data/coordinate handling defects.
+- Existing public signatures, import path, and the historical rank-based x-axis remain unchanged.
+
+Bug fixes intentionally affect previously incorrect output, including plots with numeric chromosome strings, small chromosome groups, or `P=1` in QQ plots. See the [changelog](https://github.com/satchellhong/qqman/blob/maintenance/v1.1.1/CHANGELOG.md) and [release history](https://pypi.org/project/qqman/#history).
+
+## Reproducibility, citation and support
+
+Record the qqman version, Python/dependency versions, input p-value representation and any custom thresholds in your analysis. If you use 1.x figures in a report, state that the Manhattan layout is rank-based. For attribution, cite **Seokchol Hong, qqman for Python, version 1.1.1**, with the [PyPI project](https://pypi.org/project/qqman/) or [GitHub repository](https://github.com/satchellhong/qqman). No DOI is asserted here.
+
+Report reproducible problems on the [GitHub issue tracker](https://github.com/satchellhong/qqman/issues), including your installed version, dependency versions and a minimal non-sensitive example. Please do not post private genomic or patient data.
+
+## Credits and license
+
+Author: [Seokchol Hong](https://github.com/satchellhong). Thanks to Michael Denyer for the original maintenance contributions in [PR #4](https://github.com/satchellhong/qqman/pull/4) and [PR #5](https://github.com/satchellhong/qqman/pull/5), and to the other contributors. Distributed under the [MIT license](https://github.com/satchellhong/qqman/blob/master/LICENSE).
