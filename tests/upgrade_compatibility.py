@@ -1,6 +1,6 @@
 """Verify real PyPI upgrade/downgrade against the exact release artifacts.
 
-Run in an isolated CI Python environment with public qqman 1.1.1 installed.
+Run in an isolated CI Python environment with public qqman 1.1.2 installed.
 All plotting comparisons use valid inputs unaffected by intentional bug fixes.
 """
 import importlib.metadata as metadata
@@ -117,8 +117,8 @@ def main():
     sdist, = artifacts.glob("qqman-*.tar.gz")
     version = wheel.name.split("-")[1]
     baseline_version = metadata.version("qqman")
-    assert baseline_version == "1.1.1"
-    assert version == "1.1.2"
+    assert baseline_version == "1.1.2"
+    assert version == "1.1.3"
     baseline = subprocess_snapshot()
     baseline_sources = package_source_hashes()
     before = dep_versions()
@@ -134,7 +134,7 @@ def main():
         assert subprocess_snapshot() == baseline, "Normal plotting behavior changed"
         print("Upgrade and 36 legacy plot/API comparisons PASS:", artifact.name, flush=True)
         assert package_source_hashes() == baseline_sources, "Scientific source changed"
-        print("1.1.1 -> 1.1.2 source identity and 36 plot/API comparisons PASS:", artifact.name, flush=True)
+        print("1.1.2 -> 1.1.3 source identity and 36 plot/API comparisons PASS:", artifact.name, flush=True)
         pip("install", "qqman==" + baseline_version)
         pip("check")
         assert metadata.version("qqman") == baseline_version

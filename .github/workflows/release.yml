@@ -1,14 +1,14 @@
 name: Publish qqman to PyPI
 
 on:
-  # One-time authorized 1.1.2 branding transition; later releases remain manual.
+  # One-time authorized 1.1.3 citation transition; later releases remain manual.
   push:
-    branches: ['maintenance/v1.1.2']
+    branches: ['maintenance/v1.1.3']
     paths: [pyproject.toml]
   workflow_dispatch:
     inputs:
       version:
-        description: 'Exact version in pyproject.toml (for example, 1.1.2)'
+        description: 'Exact version in pyproject.toml (for example, 1.1.3)'
         required: true
         type: string
 
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   check-release:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.repository == 'satchellhong/qqman' && github.event.before == 'b1b479e2e93c16a6674b9f10dd8c19b064c91c0b')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.repository == 'satchellhong/qqman' && github.event.before == '49413f911b76de31c3853ed0d6903a4ecf0024dc')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,16 +33,16 @@ jobs:
           python-version: '3.12'
       - name: Verify authorized one-time release tree
         if: github.event_name == 'push'
-        run: git diff --exit-code b1b479e2e93c16a6674b9f10dd8c19b064c91c0b HEAD -- qqman LICENSE ':(glob)tests/test_*.py'
+        run: git diff --exit-code 49413f911b76de31c3853ed0d6903a4ecf0024dc HEAD -- qqman LICENSE ':(glob)tests/test_*.py'
       - name: Verify branch, repository and exact package version
         env:
-          EXPECTED_VERSION: ${{ github.event_name == 'push' && '1.1.2' || inputs.version }}
+          EXPECTED_VERSION: ${{ github.event_name == 'push' && '1.1.3' || inputs.version }}
         run: |
           python - <<'PY'
           import os, re, tomllib
           from pathlib import Path
           assert os.environ["GITHUB_REPOSITORY"] == "satchellhong/qqman"
-          assert os.environ["GITHUB_REF"] == "refs/heads/maintenance/v1.1.2", "Publish only from the authorized 1.x maintenance branch"
+          assert os.environ["GITHUB_REF"] == "refs/heads/maintenance/v1.1.3", "Publish only from the authorized 1.x maintenance branch"
           version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
           assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "Stable versions only"
           assert version == os.environ["EXPECTED_VERSION"], "Requested version does not match project"
@@ -55,7 +55,7 @@ jobs:
   publish:
     name: Publish tested distributions
     needs: [check-release, validate]
-    if: github.repository == 'satchellhong/qqman' && github.ref == 'refs/heads/maintenance/v1.1.2'
+    if: github.repository == 'satchellhong/qqman' && github.ref == 'refs/heads/maintenance/v1.1.3'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -116,8 +116,9 @@ jobs:
                   readme = Path("README.md").read_text(encoding="utf-8")
                   same_description = data["info"]["description"].strip() == readme.strip()
                   brand = data["info"].get("project_urls", {}).get("TENSAXIS") == "https://tensaxis.com/" and data["info"].get("project_urls", {}).get("Homepage") == "https://tensaxis.com/" and "TENSAXIS" in data["info"]["summary"]
-                  if actual == expected and data["info"]["version"] == version and same_description and brand:
-                      print(f"Public PyPI {version} verified: both SHA-256 digests, README and TENSAXIS metadata match.")
+                  concept = data["info"].get("project_urls", {}).get("Zenodo (all versions)") == "https://doi.org/10.5281/zenodo.25078518" and "https://doi.org/10.5281/zenodo.25078518" in readme
+                  if actual == expected and data["info"]["version"] == version and same_description and brand and concept:
+                      print(f"Public PyPI {version} verified: both SHA-256 digests, README, TENSAXIS and concept DOI metadata match.")
                       for name, digest in sorted(actual.items()):
                           print(digest, name)
                       break

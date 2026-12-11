@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "qqman"
-version = "1.1.2"
+version = "1.1.3"
 description = "Manhattan and Q-Q plots for GWAS summary statistics - maintained by TENSAXIS"
 readme = "README.md"
 license = {text = "MIT"}
@@ -41,8 +41,9 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://tensaxis.com/"
-Documentation = "https://github.com/satchellhong/qqman/blob/maintenance/v1.1.2/README.md"
+Documentation = "https://github.com/satchellhong/qqman/blob/maintenance/v1.1.3/README.md"
 "TENSAXIS" = "https://tensaxis.com/"
+"Zenodo (all versions)" = "https://doi.org/10.5281/zenodo.25078518"
 "Bug Tracker" = "https://github.com/satchellhong/qqman/issues"
 "Source Code" = "https://github.com/satchellhong/qqman"
 

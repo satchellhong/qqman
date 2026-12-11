@@ -1,27 +1,27 @@
 # qqman for Python
 
-[![TENSAXIS](https://img.shields.io/badge/TENSAXIS-tensaxis.com-183349)](https://tensaxis.com/)
+[![TENSAXIS](https://img.shields.io/badge/TENSAXIS-tensaxis.com-183349)](https://tensaxis.com/) [![Zenodo (all versions)](https://zenodo.org/badge/DOI/10.5281/zenodo.25078518.svg)](https://doi.org/10.5281/zenodo.25078518)
 
 An open-source research software project maintained under the [TENSAXIS](https://tensaxis.com/) brand. Original developer: Seokchol Hong. Existing contributor attribution and MIT licensing are preserved.
 
-[![PyPI](https://img.shields.io/badge/PyPI-qqman-blue)](https://pypi.org/project/qqman/) [![Documentation](https://img.shields.io/badge/docs-1.1.2-green)](https://pypi.org/project/qqman/1.1.2/) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+[![PyPI](https://img.shields.io/badge/PyPI-qqman-blue)](https://pypi.org/project/qqman/) [![Documentation](https://img.shields.io/badge/docs-1.1.3-green)](https://pypi.org/project/qqman/1.1.3/) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 A lightweight Python library for visualizing genome-wide association study (GWAS) results with Manhattan and quantile–quantile (QQ) plots. Accepts PLINK-style whitespace-delimited association files and pandas DataFrames; QQ plots also accept Series, NumPy arrays, and lists. Inspired by the [R qqman package](https://github.com/stephenturner/qqman).
 
-**This documentation describes qqman 1.1.2 (the 1.x maintenance series).** This TENSAXIS branding and metadata patch preserves the Python source, public API, rank-based Manhattan layout and dependency requirements of 1.1.1. The separate 2.x series provides BP-based coordinates and explicit probability representations and zero policies; these features are not available in 1.x.
+**This documentation describes qqman 1.1.3 (the 1.x maintenance series).** This citation-only patch adds the permanent Zenodo project identifier and preserves the TENSAXIS branding, Python source, public API, rank-based Manhattan layout and dependency requirements of 1.1.2. The separate 2.x series provides BP-based coordinates and explicit probability representations and zero policies; these features are not available in 1.x.
 
 ## Choose the version for your workflow
 
 | Version | Intended use |
 | --- | --- |
 | `1.1.0` and earlier | Reproduce an existing analysis with the original package version. |
-| `1.1.2` / `1.x` | Maintain the existing API and rank-based layout, with corrected plotting and input-handling bugs and pandas 3 compatibility. |
+| `1.1.3` / `1.x` | Maintain the existing API and rank-based layout, with corrected plotting and input-handling bugs and pandas 3 compatibility. |
 | `2.x` | Current major series with BP layout and explicit probability handling. Consult the [migration guide](https://github.com/satchellhong/qqman/blob/master/docs/MIGRATION_2.md). |
 
 To reproduce this documented release exactly:
 
 ```bash
-python -m pip install qqman==1.1.2
+python -m pip install qqman==1.1.3
 ```
 
 To allow future maintenance updates without automatically installing a major revision:
@@ -40,14 +40,14 @@ python -m pip install qqman
 
 The unpinned command installs the newest compatible PyPI release, which is the 2.x series if compatible with your environment. To use the API documented here, prefer the version constraints above.
 
-| Dependency | Supported requirement in 1.1.2 |
+| Dependency | Supported requirement in 1.1.3 |
 | --- | --- |
 | Python | >=3.8 |
 | NumPy | >=1.23.5, <3 |
 | pandas | >=1.5.3, <4 |
 | Matplotlib | >=3.7, <4 |
 
-Python 3.8–3.14 and representative dependency combinations are tested in CI; pandas 3 requires a sufficiently recent Python version. Existing 1.1.0 upgrade and downgrade paths were tested for 1.1.1; the branding patch checks the 1.1.1 baseline against 1.1.2 on Linux, macOS and Windows. See [validation runs](https://github.com/satchellhong/qqman/actions/workflows/validation.yml). These checks cover representative environments, not every possible dependency combination.
+Python 3.8–3.14 and representative dependency combinations are tested in CI; pandas 3 requires a sufficiently recent Python version. Existing 1.1.0 upgrade and downgrade paths were tested for 1.1.1; the citation patch checks the 1.1.2 baseline against 1.1.3 on Linux, macOS and Windows. See [validation runs](https://github.com/satchellhong/qqman/actions/workflows/validation.yml). These checks cover representative environments, not every possible dependency combination.
 
 ## Quick start
 
@@ -98,7 +98,7 @@ This is a diagnostic visualization, not a formal test of population stratificati
 
 ### P-value precision and zero values
 
-Both functions accept **raw p-values**, not precomputed `-log10(P)` values. The valid plotted domain is finite `0 < P <= 1`. In 1.1.2 (unchanged from 1.1.1):
+Both functions accept **raw p-values**, not precomputed `-log10(P)` values. The valid plotted domain is finite `0 < P <= 1`. In 1.1.3 (unchanged from 1.1.2 and 1.1.1):
 
 - `P = 1` is valid and maps to zero; QQ plots now include it in the sample size.
 - Positive representable binary64 p-values are log-transformed without arbitrary clipping.
@@ -167,7 +167,11 @@ fig.savefig('combined.svg')
 plt.close(fig)
 ```
 
-## What changed in 1.1.2?
+## What changed in 1.1.3?
+
+- Added the fixed [Zenodo project DOI](https://doi.org/10.5281/zenodo.25078518) to README, package metadata, and citation metadata. This identifies the project across all versions, not the specific release. No changes to scientific implementation or API.
+
+## Changes previously introduced in 1.1.2
 
 - TENSAXIS branding, project homepage, citation metadata, and updated version guidance only. Scientific implementation and API are unchanged from 1.1.1.
 
@@ -179,11 +183,11 @@ plt.close(fig)
 - Fixed figure ownership and output format detection, small-chromosome spacing, custom scatter colors and several data/coordinate handling defects.
 - Existing public signatures, import path, and the historical rank-based x-axis remain unchanged.
 
-Bug fixes intentionally affect previously incorrect output, including plots with numeric chromosome strings, small chromosome groups, or `P=1` in QQ plots. See the [changelog](https://github.com/satchellhong/qqman/blob/maintenance/v1.1.2/CHANGELOG.md) and [release history](https://pypi.org/project/qqman/#history).
+Bug fixes intentionally affect previously incorrect output, including plots with numeric chromosome strings, small chromosome groups, or `P=1` in QQ plots. See the [changelog](https://github.com/satchellhong/qqman/blob/maintenance/v1.1.3/CHANGELOG.md) and [release history](https://pypi.org/project/qqman/#history).
 
 ## Reproducibility, citation and support
 
-Record the qqman version, Python/dependency versions, input p-value representation and any custom thresholds in your analysis. If you use 1.x figures in a report, state that the Manhattan layout is rank-based. For attribution, cite **Seokchol Hong, qqman for Python, version 1.1.2**, with the [version-specific PyPI release](https://pypi.org/project/qqman/1.1.2/) and its archival DOI when available. R qqman is a methodological and inspiration reference, not a substitute for citing this Python version.
+Record the qqman version, Python/dependency versions, input p-value representation and any custom thresholds in your analysis. If you use 1.x figures in a report, state that the Manhattan layout is rank-based. For attribution, cite **Seokchol Hong, qqman for Python, version 1.1.3**, with the [version-specific PyPI release](https://pypi.org/project/qqman/1.1.3/) and its own version DOI when archived. The [Zenodo project DOI](https://doi.org/10.5281/zenodo.25078518) is the permanent all-versions link. Use it to discover archived releases; for reproducible research cite the actual version's DOI, not the project DOI as if it were a version DOI. R qqman is a methodological and inspiration reference, not a substitute for citing this Python version.
 
 Report reproducible problems on the [GitHub issue tracker](https://github.com/satchellhong/qqman/issues), including your installed version, dependency versions and a minimal non-sensitive example. Please do not post private genomic or patient data.
 

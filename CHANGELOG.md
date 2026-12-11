@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3
+
+- Add the permanent Zenodo concept DOI 10.5281/zenodo.25078518 (all versions) to README, package project URLs, and citation metadata.
+- Distinguish the project identifier from release-specific DOIs; cite the actual version used.
+- Citation and metadata only: Python implementation, existing regression tests, API, dependencies, MIT license, and TENSAXIS branding are unchanged from 1.1.2.
+
 ## 1.1.2
 
 - Introduce TENSAXIS branding and https://tensaxis.com/ as the project homepage in the README and package metadata.

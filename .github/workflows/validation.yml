@@ -3,7 +3,7 @@ name: qqman validation
 on:
   workflow_call:
   push:
-    branches: ['maintenance/v1.1.2']
+    branches: ['maintenance/v1.1.3']
   pull_request:
     branches: [master]
 
@@ -23,18 +23,20 @@ jobs:
           python-version: '3.12'
       - name: Prove unchanged implementation, tests, dependencies and license
         run: |
-          git diff --exit-code b1b479e2e93c16a6674b9f10dd8c19b064c91c0b HEAD -- qqman LICENSE ':(glob)tests/test_*.py'
+          git diff --exit-code 49413f911b76de31c3853ed0d6903a4ecf0024dc HEAD -- qqman LICENSE ':(glob)tests/test_*.py'
           python - <<'PY'
           import subprocess, tomllib
           from pathlib import Path
-          old = tomllib.loads(subprocess.check_output(["git","show","b1b479e2e93c16a6674b9f10dd8c19b064c91c0b:pyproject.toml"], text=True))
+          old = tomllib.loads(subprocess.check_output(["git","show","49413f911b76de31c3853ed0d6903a4ecf0024dc:pyproject.toml"], text=True))
           new = tomllib.loads(Path("pyproject.toml").read_text())
+          assert new["project"]["urls"]["Zenodo (all versions)"] == "https://doi.org/10.5281/zenodo.25078518"
+          assert "https://doi.org/10.5281/zenodo.25078518" in Path("README.md").read_text()
           for key in ["version","description","urls"]:
               old["project"].pop(key)
               new["project"].pop(key)
           assert old == new
-          lock = subprocess.check_output(["git","show","b1b479e2e93c16a6674b9f10dd8c19b064c91c0b:uv.lock"], text=True)
-          assert lock.replace('name = "qqman"\nversion = "1.1.1"','name = "qqman"\nversion = "1.1.2"') == Path("uv.lock").read_text()
+          lock = subprocess.check_output(["git","show","49413f911b76de31c3853ed0d6903a4ecf0024dc:uv.lock"], text=True)
+          assert lock.replace('name = "qqman"\nversion = "1.1.2"','name = "qqman"\nversion = "1.1.3"') == Path("uv.lock").read_text()
           print("Exact baseline source, original tests, license and dependencies PASS")
           PY
       - name: Validate citation metadata
@@ -127,7 +129,7 @@ jobs:
           python -m pip check
           cp -r tests "$RUNNER_TEMP/qqman-sdist-tests"
           cd "$RUNNER_TEMP"
-          python -c 'import importlib.metadata as m; assert m.version("qqman") == "1.1.2"; print("Installed exact source distribution:", m.version("qqman"))'
+          python -c 'import importlib.metadata as m; assert m.version("qqman") == "1.1.3"; print("Installed exact source distribution:", m.version("qqman"))'
           python -m pytest qqman-sdist-tests -q -W error
       - name: Repeat documentation examples against source-installed package
         run: python tests/check_readme_examples.py README.md dist/*.whl
@@ -177,7 +179,7 @@ jobs:
           DEPS: ${{ matrix.deps }}
         run: |
           python -m pip install --upgrade pip
-          python -c 'import os,shlex,subprocess,sys; subprocess.check_call([sys.executable,"-m","pip","install","qqman==1.1.1",*shlex.split(os.environ["DEPS"])])'
+          python -c 'import os,shlex,subprocess,sys; subprocess.check_call([sys.executable,"-m","pip","install","qqman==1.1.2",*shlex.split(os.environ["DEPS"])])'
           python -m pip check
           cp tests/upgrade_compatibility.py "$RUNNER_TEMP/qqman-upgrade.py"
           python "$RUNNER_TEMP/qqman-upgrade.py" "$PWD/dist"
