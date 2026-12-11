@@ -1,0 +1,155 @@
+name: qqman Conda distribution
+
+on:
+  push:
+    branches: ['maintenance/conda-distribution']
+    paths:
+      - 'packaging/conda/**'
+      - '.github/workflows/conda.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish validated builds to tensaxis on Anaconda.org'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqman-conda-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {version: '1.1.3', commit: 'f89f34c689d98b404b454d8b186896e66aa447bc'}
+          - {version: '2.0.3', commit: '611c22ec087cea7305f8e0678111009cf03bc235'}
+    defaults:
+      run:
+        shell: bash -el {0}
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.commit }}
+          path: release-baseline
+          persist-credentials: false
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: conda-build-env
+          python-version: '3.12'
+          channels: conda-forge
+          channel-priority: strict
+          auto-activate-base: false
+      - name: Install Conda packaging tools
+        run: conda install -y --override-channels -c conda-forge conda-build conda-index conda-package-handling
+      - name: Build exact released source and run recipe tests
+        run: |
+          conda build "packaging/conda/${{ matrix.version }}" --python 3.12 --no-anaconda-upload --override-channels -c conda-forge --output-folder "$RUNNER_TEMP/channel"
+          python packaging/conda/audit.py package release-baseline "$RUNNER_TEMP/channel" "$RUNNER_TEMP/audit" "${{ matrix.version }}"
+          conda index "$RUNNER_TEMP/channel"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conda-${{ matrix.version }}
+          path: |
+            ${{ runner.temp }}/channel
+            ${{ runner.temp }}/audit
+          if-no-files-found: error
+
+  install-test:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['1.1.3', '2.0.3']
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.12']
+        include:
+          - {version: '1.1.3', os: ubuntu-24.04, python: '3.8', deps: 'numpy=1.23.5 pandas=1.5.3 matplotlib=3.7.0'}
+          - {version: '2.0.3', os: ubuntu-24.04, python: '3.8', deps: 'numpy=1.23.5 pandas=1.5.3 matplotlib=3.7.0'}
+          - {version: '1.1.3', os: ubuntu-latest, python: '3.14', deps: 'pandas>=3,<4'}
+          - {version: '2.0.3', os: ubuntu-latest, python: '3.14', deps: 'pandas>=3,<4'}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: conda-${{ matrix.version }}
+          path: validated
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: conda-tools
+          python-version: '3.12'
+          channels: conda-forge
+          channel-priority: strict
+          auto-activate-base: false
+      - name: Install exact local Conda build and test installed package
+        env:
+          MPLBACKEND: Agg
+          VERSION: ${{ matrix.version }}
+          PYTHON_VERSION: ${{ matrix.python }}
+          DEPS: ${{ matrix.deps }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, shlex, subprocess
+          from pathlib import Path
+          root = Path("validated").resolve()
+          audit = root / "audit"
+          data = json.loads((audit / "expected.json").read_text())
+          package = root / "channel/noarch" / data["package"]
+          assert hashlib.sha256(package.read_bytes()).hexdigest() == data["package_sha256"]
+          prefix = Path(os.environ["RUNNER_TEMP"]) / "qqman-conda-test"
+          subprocess.check_call(["conda","create","-y","-p",str(prefix),"--override-channels",
+              "--strict-channel-priority","-c",(root/"channel").as_uri(),"-c","conda-forge",
+              "python="+os.environ["PYTHON_VERSION"],"qqman="+os.environ["VERSION"]+"=py_0",
+              "pytest","pip",*shlex.split(os.environ.get("DEPS",""))])
+          run = ["conda","run","--no-capture-output","-p",str(prefix),"python"]
+          subprocess.check_call(run+["-m","pip","check"],cwd=audit)
+          subprocess.check_call(run+["audit.py","installed"],cwd=audit)
+          subprocess.check_call(run+["-m","pytest","tests","-q","-W","error"],cwd=audit)
+          PY
+
+  publish:
+    needs: [build, install-test]
+    if: github.repository == 'satchellhong/qqman' && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: conda-*
+          path: validated
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: upload-tools
+          python-version: '3.12'
+          channels: conda-forge
+          channel-priority: strict
+          auto-activate-base: false
+      - run: conda install -y --override-channels -c conda-forge anaconda-client
+      - name: Publish only the tested builds, without overwriting
+        env:
+          ANACONDA_ORG_TOKEN: ${{ secrets.ANACONDA_ORG_TOKEN }}
+        run: python packaging/conda/publish.py validated
