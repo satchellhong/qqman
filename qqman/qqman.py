@@ -25,6 +25,27 @@ def _chromosome_sort_key(label):
         return (1, 0.0, name)
 
 
+def _valid_p_values(values, label):
+    """Keep finite 0 < p <= 1; never fabricate a p-value for zero."""
+    finite = np.isfinite(values)
+    nonpositive = finite & (values <= 0)
+    other_invalid = ~finite | (values > 1)
+    if nonpositive.any():
+        print(
+            "[WARNING]: {0} {1} with P <= 0 can't be shown on a -log10 scale "
+            "and are left out of the plot. P=0 may indicate numerical underflow; "
+            "use original higher-precision p-values if available.".format(
+                int(nonpositive.sum()), label
+            )
+        )
+    if other_invalid.any():
+        print(
+            "[WARNING]: {0} {1} with non-finite P or P > 1 are left out of the "
+            "plot.".format(int(other_invalid.sum()), label)
+        )
+    return finite & (values > 0) & (values <= 1)
+
+
 def manhattan(
     assoc,
     out=False,
@@ -50,8 +71,11 @@ def manhattan(
     **kwargs,
 ):
 
-    if not (isinstance(cmap_var, (numbers.Number, list))):
-        raise Exception("[ERROR]: cmap_var should either be list or number.")
+    if isinstance(cmap_var, list):
+        if not cmap_var:
+            raise ValueError("[ERROR]: cmap_var must not be an empty list.")
+    elif not isinstance(cmap_var, numbers.Real) or not np.isfinite(cmap_var) or cmap_var <= 0:
+        raise ValueError("[ERROR]: cmap_var must be a finite positive number or nonempty list.")
 
     list_color = []
     if cmap:
@@ -109,17 +133,23 @@ def manhattan(
     if col_snp not in df_assoc.columns:
         print("[WARNING]: Column '{0}' not found!".format(col_snp))
 
+    if df_assoc.empty:
+        raise ValueError("[ERROR]: assoc is empty.")
+    if df_assoc[col_chr].isna().any():
+        raise ValueError("[ERROR]: Missing chromosome labels; check the chromosome column.")
+
     if not isinstance(df_assoc[col_chr].dtype, pd.CategoricalDtype):
         chroms = sorted(df_assoc[col_chr].dropna().unique(), key=_chromosome_sort_key)
         df_assoc[col_chr] = pd.Categorical(df_assoc[col_chr], categories=chroms)
     df_assoc[col_bp] = df_assoc[col_bp].astype(int)
-    df_assoc[col_p] = df_assoc[col_p].astype(float)
-    n_unplottable = int((df_assoc[col_p] <= 0).sum())
-    if n_unplottable:
-        print(
-            "[WARNING]: {0} SNPs with P <= 0 can't be shown on a -log10 scale "
-            "and are left out of the plot.".format(n_unplottable)
-        )
+    p_vals = pd.to_numeric(df_assoc[col_p], errors="raise").to_numpy(
+        dtype=float, na_value=np.nan
+    )
+    valid = _valid_p_values(p_vals, "SNPs")
+    if not valid.any():
+        raise ValueError("[ERROR]: No valid p-values to plot (0 < P <= 1 required).")
+    # Preserve original SNP positions, including those with invalid p-values.
+    df_assoc[col_p] = np.where(valid, p_vals, np.nan)
     df_assoc = df_assoc.sort_values([col_chr, col_bp])
 
     chr_len = [
@@ -136,8 +166,7 @@ def manhattan(
         ]
 
     df_assoc["IND"] = list_ind
-    with np.errstate(divide="ignore", invalid="ignore"):
-        df_assoc["LOG_P"] = -np.log10(df_assoc[col_p])
+    df_assoc["LOG_P"] = -np.log10(df_assoc[col_p])
 
     if is_ax:
         fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(12, 12))
@@ -188,17 +217,16 @@ def manhattan(
     if is_ax:
         fig.tight_layout()
 
-    if show:
-        plt.show()
-
-    if out:
-        out_str = os.fspath(out)
-        fmt = os.path.splitext(out_str)[1][1:] or "png"
-        fig.savefig(out, format=fmt)
-
-    if is_ax:
-        plt.clf()
-        plt.close()
+    try:
+        if out:
+            out_str = os.fspath(out)
+            fmt = os.path.splitext(out_str)[1][1:] or "png"
+            fig.savefig(out, format=fmt)
+        if show:
+            plt.show()
+    finally:
+        if is_ax:
+            plt.close(fig)
 
 
 def qqplot(
@@ -220,29 +248,31 @@ def qqplot(
         raise Exception("[ERROR]: Either of the ax, show, and out must have a value.")
 
     is_ax = ax is False or ax is None
-    p_vals = None
     if isinstance(assoc, str):
         df_assoc = pd.read_csv(assoc, header=0, sep=r"\s+")
-        p_vals = df_assoc[col_p].dropna()
-        p_vals = p_vals[(p_vals > 0) & (p_vals < 1)]
-
+        raw_p = df_assoc[col_p]
     elif isinstance(assoc, pd.DataFrame):
-        p_vals = assoc[col_p].dropna()
-        p_vals = p_vals[(p_vals > 0) & (p_vals < 1)]
+        raw_p = assoc[col_p]
     elif isinstance(assoc, pd.Series):
-        p_vals = assoc.dropna()
-        p_vals = p_vals[(p_vals > 0) & (p_vals < 1)]
+        raw_p = assoc
     else:
-        p_vals = [ele for ele in assoc if 0 < ele < 1]
+        raw_p = pd.Series(assoc, dtype=object)
 
+    values = pd.to_numeric(raw_p, errors="raise").to_numpy(dtype=float, na_value=np.nan)
+    p_vals = values[_valid_p_values(values, "p-values")]
     if len(p_vals) == 0:
-        raise Exception("[ERROR]: No p-values between 0 and 1 to plot.")
+        raise ValueError("[ERROR]: No p-values between 0 and 1 to plot (1 inclusive).")
 
     observed = -np.log10(np.sort(np.array(p_vals)))
     expected = -np.log10(ppoints(len(p_vals)))
 
     x_padding = (np.nanmax(expected) - np.nanmin(expected)) / 12
     y_padding = (np.nanmax(observed) - np.nanmin(observed)) / 12
+    # A singleton or constant series has zero span; avoid singular limits.
+    if x_padding == 0:
+        x_padding = max(0.1, abs(float(expected[0])) / 12)
+    if y_padding == 0:
+        y_padding = max(0.1, abs(float(observed[0])) / 12)
 
     if is_ax:
         fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(12, 12))
@@ -276,17 +306,16 @@ def qqplot(
     if is_ax:
         fig.tight_layout()
 
-    if show:
-        plt.show()
-
-    if out:
-        out_str = os.fspath(out)
-        fmt = os.path.splitext(out_str)[1][1:] or "png"
-        fig.savefig(out, format=fmt)
-
-    if is_ax:
-        plt.clf()
-        plt.close()
+    try:
+        if out:
+            out_str = os.fspath(out)
+            fmt = os.path.splitext(out_str)[1][1:] or "png"
+            fig.savefig(out, format=fmt)
+        if show:
+            plt.show()
+    finally:
+        if is_ax:
+            plt.close(fig)
 
 
 if __name__ == "__main__":

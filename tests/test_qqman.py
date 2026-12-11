@@ -61,8 +61,8 @@ def test_qqplot_drops_out_of_range_p_values(kind):
     qqman.qqplot(assoc, ax=ax)
 
     observed = ax.collections[0].get_offsets()[:, 1]
-    assert len(observed) == 395
+    assert len(observed) == 396
     np.testing.assert_allclose(
-        observed, -np.log10(np.sort(df["P"].iloc[5:].to_numpy()))
+        observed, -np.log10(np.sort(df["P"].iloc[[1] + list(range(5, len(df)))].to_numpy()))
     )
     plt.close(fig)

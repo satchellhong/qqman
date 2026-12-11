@@ -77,7 +77,7 @@ def test_qqplot_without_valid_p_values_raises_clear_error():
     fig, ax = plt.subplots()
 
     with pytest.raises(Exception, match="No p-values between 0 and 1"):
-        qqman.qqplot([0.0, 1.0, np.nan], ax=ax)
+        qqman.qqplot([0.0, 1.5, np.nan], ax=ax)
 
 
 @pytest.mark.parametrize("kwargs", [{"color": "blue"}, {"c": "blue"}])
