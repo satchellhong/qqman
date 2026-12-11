@@ -114,11 +114,18 @@ jobs:
           package = root / "channel/noarch" / data["package"]
           assert hashlib.sha256(package.read_bytes()).hexdigest() == data["package_sha256"]
           prefix = Path(os.environ["RUNNER_TEMP"]) / "qqman-conda-test"
-          subprocess.check_call(["conda","create","-y","-p",str(prefix),"--override-channels",
+          # Git Bash exposes conda as a shell function/batch wrapper on Windows.
+          # CreateProcess requires a real executable, independent of activation/PATH.
+          conda_root = Path(os.environ["CONDA"])
+          conda_exe = conda_root / ("Scripts/conda.exe" if os.name == "nt" else "bin/conda")
+          assert conda_exe.is_file(), f"Missing Conda executable: {conda_exe}"
+          conda = str(conda_exe.resolve())
+          subprocess.check_call([conda,"--version"])
+          subprocess.check_call([conda,"create","-y","-p",str(prefix),"--override-channels",
               "--strict-channel-priority","-c",(root/"channel").as_uri(),"-c","conda-forge",
               "python="+os.environ["PYTHON_VERSION"],"qqman="+os.environ["VERSION"]+"=py_0",
               "pytest","pip",*shlex.split(os.environ.get("DEPS",""))])
-          run = ["conda","run","--no-capture-output","-p",str(prefix),"python"]
+          run = [conda,"run","--no-capture-output","-p",str(prefix),"python"]
           subprocess.check_call(run+["-m","pip","check"],cwd=audit)
           subprocess.check_call(run+["audit.py","installed"],cwd=audit)
           subprocess.check_call(run+["-m","pytest","tests","-q","-W","error"],cwd=audit)
@@ -127,7 +134,7 @@ jobs:
   publish:
     needs: [build, install-test]
     # Initial authorized release is a single guarded push. Future runs require explicit dispatch.
-    if: github.repository == 'satchellhong/qqman' && ((github.ref == 'refs/heads/maintenance/conda-distribution' && github.event_name == 'push' && github.event.before == 'f77c3e00fda842840ce4599b4783fc0b4bc0473e') || (github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && inputs.publish))
+    if: github.repository == 'satchellhong/qqman' && ((github.ref == 'refs/heads/maintenance/conda-distribution' && github.event_name == 'push' && github.event.before == 'd27fe129736a44954ecbb5c5d02ff40f8b2a7d2e') || (github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
