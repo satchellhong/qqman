@@ -32,6 +32,8 @@ def check_metadata(raw, project, readme):
     assert "TENSAXIS" in m["Summary"]
     assert "Homepage, https://tensaxis.com/" in m.get_all("Project-URL", [])
     assert "TENSAXIS, https://tensaxis.com/" in m.get_all("Project-URL", [])
+    assert "Zenodo (all versions), https://doi.org/10.5281/zenodo.25078518" in m.get_all("Project-URL", [])
+    assert "https://doi.org/10.5281/zenodo.25078518" in readme
     return m
 
 
@@ -40,7 +42,7 @@ def main():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     version = project["version"]
-    assert version == "2.0.2"
+    assert version == "2.0.3"
     wheel = dist / ("qqman-" + version + "-py3-none-any.whl")
     sdist = dist / ("qqman-" + version + ".tar.gz")
     assert set(dist.iterdir()) == {wheel, sdist}, "Unexpected distribution files"

@@ -1,14 +1,14 @@
 name: Publish qqman to PyPI
 
 on:
-  # One-time authorized 2.0.2 branding transition; later releases remain manual.
+  # One-time authorized 2.0.3 citation transition; later releases remain manual.
   push:
     branches: [master]
     paths: [pyproject.toml]
   workflow_dispatch:
     inputs:
       version:
-        description: 'Exact version in pyproject.toml (for example, 2.0.2)'
+        description: 'Exact version in pyproject.toml (for example, 2.0.3)'
         required: true
         type: string
 
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   check-release:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.repository == 'satchellhong/qqman' && github.event.before == '4b1ffbfb426bc2fa23e640f96e488b2871f727c4')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.repository == 'satchellhong/qqman' && github.event.before == '79a4287ca72763dd6fe6cd0537f740d72a642166')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,10 +33,10 @@ jobs:
           python-version: '3.12'
       - name: Verify authorized one-time release tree
         if: github.event_name == 'push'
-        run: git diff --exit-code 4b1ffbfb426bc2fa23e640f96e488b2871f727c4 HEAD -- qqman LICENSE ':(glob)tests/test_*.py'
+        run: git diff --exit-code 79a4287ca72763dd6fe6cd0537f740d72a642166 HEAD -- qqman LICENSE ':(glob)tests/test_*.py'
       - name: Verify branch, repository and exact package version
         env:
-          EXPECTED_VERSION: ${{ github.event_name == 'push' && '2.0.2' || inputs.version }}
+          EXPECTED_VERSION: ${{ github.event_name == 'push' && '2.0.3' || inputs.version }}
         run: |
           python - <<'PY'
           import os, re, tomllib
@@ -116,8 +116,9 @@ jobs:
                   readme = Path("README.md").read_text(encoding="utf-8")
                   same_description = data["info"]["description"].strip() == readme.strip()
                   brand = data["info"].get("project_urls", {}).get("TENSAXIS") == "https://tensaxis.com/" and data["info"].get("project_urls", {}).get("Homepage") == "https://tensaxis.com/" and "TENSAXIS" in data["info"]["summary"]
-                  if actual == expected and data["info"]["version"] == version and same_description and brand:
-                      print(f"Public PyPI {version} verified: both SHA-256 digests, README and TENSAXIS metadata match.")
+                  concept = data["info"].get("project_urls", {}).get("Zenodo (all versions)") == "https://doi.org/10.5281/zenodo.25078518" and "https://doi.org/10.5281/zenodo.25078518" in readme
+                  if actual == expected and data["info"]["version"] == version and same_description and brand and concept:
+                      print(f"Public PyPI {version} verified: both SHA-256 digests, README, TENSAXIS and concept DOI metadata match.")
                       for name, digest in sorted(actual.items()):
                           print(digest, name)
                       break
