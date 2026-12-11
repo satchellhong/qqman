@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0.dev0 — unreleased development candidate
+
+- Default to R qqman-style cumulative BP coordinates and median chromosome ticks, with single-chromosome numeric BP axis and explicit rank mode.
+- Add raw text/Decimal extreme p-value support and explicit precomputed negative-log10 input; guard known log-p headers against misinterpretation.
+- Require explicit handling of unknown raw zeros; support justified censoring bounds with distinct markers and reject ambiguous QQ ranks.
+- Retain frozen `qqman.legacy` 1.1.1 API and regression tests; add independent v2 scientific tests, pinned R differential validation, migration documentation and release gates.
+- Add PathLike input and CLI scale, zero policy, coordinate mode and custom column options; report CLI failure with nonzero exit status.
+- Keep the Python/core dependency requirements unchanged. Development build is not a stable release.
+
 ## 1.1.1
 
 ### Compatibility and maintenance

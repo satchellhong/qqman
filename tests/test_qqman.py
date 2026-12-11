@@ -7,7 +7,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import pytest  # noqa: E402
 
-from qqman import qqman  # noqa: E402
+from qqman import legacy as qqman  # noqa: E402
 
 
 def make_assoc(chroms, per_chrom=200):

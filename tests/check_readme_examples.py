@@ -34,6 +34,10 @@ def main():
             ("qqplot.png", b"\x89PNG"),
             ("manhattan-from-file.png", b"\x89PNG"),
             ("combined.svg", b"<?xml"),
+            ("extreme-qq.png", b"\x89PNG"),
+            ("log-manhattan.png", b"\x89PNG"),
+            ("censored-qq.png", b"\x89PNG"),
+            ("legacy.png", b"\x89PNG"),
         ]:
             assert (root / name).read_bytes().startswith(magic), name
     print("README metadata and %d runnable examples PASS" % len(examples))

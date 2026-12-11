@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 
 from matplotlib import colors
 from .biostats import ppoints
+from ._science import significance, qq_coordinates, bp_positions, require_explicit_scale
 
 
 def _chromosome_sort_key(label):
@@ -36,31 +37,10 @@ def _real_numeric(series, label):
     return numeric
 
 
-def _valid_p_values(values, label):
-    """Keep finite 0 < p <= 1; never fabricate a p-value for zero."""
-    finite = np.isfinite(values)
-    nonpositive = finite & (values <= 0)
-    other_invalid = ~finite | (values > 1)
-    if nonpositive.any():
-        print(
-            "[WARNING]: {0} {1} with P <= 0 can't be shown on a -log10 scale "
-            "and are left out of the plot. P=0 may indicate numerical underflow; "
-            "use original higher-precision p-values if available.".format(
-                int(nonpositive.sum()), label
-            )
-        )
-    if other_invalid.any():
-        print(
-            "[WARNING]: {0} {1} with non-finite P or P > 1 are left out of the "
-            "plot.".format(int(other_invalid.sum()), label)
-        )
-    return finite & (values > 0) & (values <= 1)
-
-
 def manhattan(
     assoc,
     out=False,
-    gap=10,
+    gap=None,
     ax=False,
     cmap=False,
     cmap_var=2,
@@ -79,6 +59,11 @@ def manhattan(
     title_size=20,
     suggestiveline=-np.log10(1e-5),
     genomewideline=-np.log10(5e-8),
+    *,
+    position_mode="bp",
+    p_scale="raw",
+    zero_policy="raise",
+    zero_upper_bound_log10=None,
     **kwargs,
 ):
 
@@ -88,6 +73,10 @@ def manhattan(
     elif not isinstance(cmap_var, numbers.Real) or not np.isfinite(cmap_var) or cmap_var <= 0:
         raise ValueError("[ERROR]: cmap_var must be a finite positive number or nonempty list.")
 
+    if position_mode not in ("bp", "rank"):
+        raise ValueError("position_mode must be 'bp' or 'rank'.")
+    if gap is None:
+        gap = 0 if position_mode == "bp" else 10
     if not isinstance(gap, numbers.Real) or not np.isfinite(gap) or gap < 0:
         raise ValueError("[ERROR]: gap must be finite and nonnegative.")
 
@@ -129,8 +118,8 @@ def manhattan(
     if (ax is False or ax is None) and not show and not out:
         raise Exception("[ERROR]: Either of the ax, show, and out must have a value.")
     is_ax = ax is False or ax is None
-    if isinstance(assoc, str):
-        df_assoc = pd.read_csv(assoc, header=0, sep=r"\s+")
+    if isinstance(assoc, (str, os.PathLike)):
+        df_assoc = pd.read_csv(assoc, header=0, sep=r"\s+", dtype={col_p: str})
     elif isinstance(assoc, pd.DataFrame):
         df_assoc = assoc.copy()
     else:
@@ -162,33 +151,21 @@ def manhattan(
     if not np.isfinite(bp_values).all() or (bp_values < 0).any():
         raise ValueError("[ERROR]: Positions must be finite and nonnegative.")
     df_assoc[col_bp] = bp
-    p_vals = _real_numeric(df_assoc[col_p], col_p).to_numpy(
-        dtype=float, na_value=np.nan
-    )
-    valid = _valid_p_values(p_vals, "SNPs")
-    if not valid.any():
-        raise ValueError("[ERROR]: No valid p-values to plot (0 < P <= 1 required).")
-    # Preserve original SNP positions, including those with invalid p-values.
-    df_assoc[col_p] = np.where(valid, p_vals, np.nan)
+    # Sort before computing aligned significance arrays, preserving input precision.
     df_assoc = df_assoc.sort_values([col_chr, col_bp])
-
-    chr_len = [
-        len(df_assoc[df_assoc[col_chr] == cChr]) for cChr in df_assoc[col_chr].unique()
-    ]
-
-    weight_gap = max(1, int(min(chr_len) / 100))
-
-    list_ind = []
-    for cChr in df_assoc[col_chr].unique():
-        last_ind = 0 if len(list_ind) == 0 else (list_ind[-1] + 1) + (gap * weight_gap)
-        list_ind += [
-            last_ind + num for num in range(len(df_assoc[df_assoc[col_chr] == cChr]))
-        ]
-
-    # Use separate arrays so valid custom column names (IND, LOG_P, etc.)
-    # cannot collide with internal plotting coordinates.
-    positions = np.asarray(list_ind)
-    log_p_values = -np.log10(df_assoc[col_p].to_numpy(dtype=float))
+    require_explicit_scale(col_p, p_scale)
+    log_p_values, censored = significance(df_assoc[col_p], p_scale, zero_policy, zero_upper_bound_log10)
+    chroms = df_assoc[col_chr].unique()
+    groups = [df_assoc.loc[df_assoc[col_chr] == c, col_bp].to_numpy() for c in chroms]
+    if position_mode == "bp":
+        positions = bp_positions(groups, gap)
+    else:
+        weight_gap = max(1, min(map(len, groups)) // 100)
+        ranks = []
+        for group in groups:
+            first = 0 if not ranks else ranks[-1] + 1 + gap * weight_gap
+            ranks.extend(first + i for i in range(len(group)))
+        positions = np.asarray(ranks)
 
     if is_ax:
         fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(12, 12))
@@ -197,21 +174,24 @@ def manhattan(
 
     x_ticks, x_labels = [], []
 
-    for i, cChr in enumerate(df_assoc[col_chr].unique()):
+    for i, cChr in enumerate(chroms):
         mask = (df_assoc[col_chr] == cChr).to_numpy(dtype=bool)
         ind = positions[mask]
         log_p = log_p_values[mask]
-
-        ax.scatter(
-            ind, log_p, marker=".", s=point_size, color=list_color[i % len(list_color)], **kwargs
-        )
-        x_ticks.append(ind[0] + (ind[-1] - ind[0]) / 2)
+        cens = censored[mask]
+        color = list_color[i % len(list_color)]
+        ax.scatter(ind, np.where(cens, np.nan, log_p), marker=".", s=point_size, color=color, **kwargs)
+        if cens.any():
+            _plot_censored(ax, ind[cens], log_p[cens])
+        x_ticks.append(np.median(ind) if position_mode == "bp" else ind[0] + (ind[-1] - ind[0]) / 2)
         x_labels.append(cChr)
 
-    # x_padding = len(list_ind) / 63
-    x_padding = 0.1
-    xlim_min = list_ind[0] - x_padding
-    xlim_max = list_ind[-1] + x_padding
+    if position_mode == "bp":
+        maximum = float(positions[-1])
+        padding = max(0.1, maximum * 0.03)
+        xlim_min, xlim_max = -padding, maximum + padding
+    else:
+        xlim_min, xlim_max = positions[0] - 0.1, positions[-1] + 0.1
 
     if suggestiveline:
         ax.plot([xlim_min, xlim_max], [suggestiveline, suggestiveline], "b-")
@@ -221,8 +201,10 @@ def manhattan(
     ax.spines["top"].set_visible(False)
     ax.spines["bottom"].set_visible(False)
 
-    ax.set_xticks(x_ticks)
-    ax.set_xticklabels(x_labels)
+    single_bp = position_mode == "bp" and len(chroms) == 1
+    if not single_bp:
+        ax.set_xticks(x_ticks)
+        ax.set_xticklabels(x_labels)
     # ax.set_ylim(bottom=0,top=math.floor(1+max(df_assoc["LOG_P"])+(max(df_assoc["LOG_P"])/100)))
     # ax.set_ylim(bottom=0,top=max(df_assoc["LOG_P"]))
     ax.set_ylim(bottom=0)
@@ -231,7 +213,10 @@ def manhattan(
     ax.tick_params(axis="x", labelsize=xtick_size, labelrotation=xrotation)
     ax.tick_params(axis="y", labelsize=ytick_size, labelrotation=yrotation)
 
-    ax.set_xlabel("Chromosomes", fontsize=label_size)
+    xlabel = "Chromosome {} position (bp)".format(chroms[0]) if single_bp else "Chromosomes"
+    ax.set_xlabel(xlabel, fontsize=label_size)
+    if censored.any():
+        ax.legend()
     ax.set_ylabel(r"$-log_{10}(p)$", fontsize=label_size)
 
     if title:
@@ -252,6 +237,13 @@ def manhattan(
             plt.close(fig)
 
 
+def _plot_censored(ax, x, y):
+    label = "Censored: true -log10(P) at or above marker"
+    if label in ax.get_legend_handles_labels()[1]:
+        label = "_nolegend_"
+    ax.scatter(x, y, marker="^", s=36, facecolors="none", edgecolors="black", label=label, zorder=4)
+
+
 def qqplot(
     assoc,
     out=False,
@@ -265,14 +257,18 @@ def qqplot(
     yrotation=0,
     label_size=15,
     title_size=20,
+    *,
+    p_scale="raw",
+    zero_policy="raise",
+    zero_upper_bound_log10=None,
     **kwargs,
 ):
     if (ax is False or ax is None) and not show and not out:
         raise Exception("[ERROR]: Either of the ax, show, and out must have a value.")
 
     is_ax = ax is False or ax is None
-    if isinstance(assoc, str):
-        df_assoc = pd.read_csv(assoc, header=0, sep=r"\s+")
+    if isinstance(assoc, (str, os.PathLike)):
+        df_assoc = pd.read_csv(assoc, header=0, sep=r"\s+", dtype={col_p: str})
         raw_p = df_assoc[col_p]
     elif isinstance(assoc, pd.DataFrame):
         raw_p = assoc[col_p]
@@ -281,13 +277,10 @@ def qqplot(
     else:
         raw_p = pd.Series(assoc, dtype=object)
 
-    values = _real_numeric(raw_p, col_p).to_numpy(dtype=float, na_value=np.nan)
-    p_vals = values[_valid_p_values(values, "p-values")]
-    if len(p_vals) == 0:
-        raise ValueError("[ERROR]: No p-values between 0 and 1 to plot (1 inclusive).")
-
-    observed = -np.log10(np.sort(np.array(p_vals)))
-    expected = -np.log10(ppoints(len(p_vals)))
+    require_explicit_scale(raw_p.name, p_scale)
+    logs, censored = significance(raw_p, p_scale, zero_policy, zero_upper_bound_log10)
+    observed, flags = qq_coordinates(logs, censored)
+    expected = -np.log10(ppoints(len(observed)))
 
     x_padding = (np.nanmax(expected) - np.nanmin(expected)) / 12
     y_padding = (np.nanmax(observed) - np.nanmin(observed)) / 12
@@ -304,7 +297,10 @@ def qqplot(
 
     if "color" not in kwargs:
         kwargs.setdefault("c", "k")
-    ax.scatter(expected, observed, **kwargs)
+    ax.scatter(expected, np.where(flags, np.nan, observed), **kwargs)
+    if flags.any():
+        _plot_censored(ax, expected[flags], observed[flags])
+        ax.legend()
 
     xlim_min = np.nanmin(expected) - x_padding
     xlim_max = np.nanmax(expected) + x_padding
@@ -346,11 +342,19 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format=FORMAT)
     logger = logging.getLogger(__name__)
 
-    parser = argparse.ArgumentParser(description="PGMplatform")
+    parser = argparse.ArgumentParser(description="qqman GWAS visualization")
 
     parser.add_argument("--assoc", type=str, help=" ", default="./", required=True)
     parser.add_argument("--out", type=str, help=" ", default=None, required=False)
-    parser.add_argument("--gap", type=int, help=" ", default=10, required=False)
+    parser.add_argument("--gap", type=float, default=None)
+    parser.add_argument("--position-mode", choices=["bp", "rank"], default="bp")
+    parser.add_argument("--p-scale", choices=["raw", "neg_log10"], default="raw")
+    parser.add_argument("--col-p", default="P")
+    parser.add_argument("--col-chr", default="CHR")
+    parser.add_argument("--col-bp", default="BP")
+    parser.add_argument("--col-snp", default="SNP")
+    parser.add_argument("--zero-policy", choices=["raise", "omit", "censor"], default="raise")
+    parser.add_argument("--zero-upper-bound-log10", type=float, default=None)
     parser.add_argument("--plot", type=str, help="[manhattan/qqplot]", required=True)
     parser.add_argument("--show", action="store_true", required=False)
 
@@ -358,18 +362,17 @@ if __name__ == "__main__":
 
     logger.info(args)
 
+    common = dict(col_p=args.col_p, show=args.show, p_scale=args.p_scale,
+                  zero_policy=args.zero_policy, zero_upper_bound_log10=args.zero_upper_bound_log10)
     try:
-        if args.plot in ["Manhattan", "manhattan"]:
-            if args.out is None:
-                manhattan(args.assoc, "./Manhattan.png", args.gap, show=args.show)
-            else:
-                manhattan(args.assoc, args.out, args.gap, show=args.show)
-        elif args.plot in ["QQplot", "qqplot", "qq", "QQ", "QQPlot"]:
-            if args.out is None:
-                qqplot(args.assoc, "./QQplot.png")
-            else:
-                qqplot(args.assoc, args.out)
-
+        if args.plot.lower() == "manhattan":
+            manhattan(args.assoc, args.out or "./Manhattan.png", args.gap,
+                      position_mode=args.position_mode, col_chr=args.col_chr,
+                      col_bp=args.col_bp, col_snp=args.col_snp, **common)
+        elif args.plot.lower() in ("qqplot", "qq"):
+            qqplot(args.assoc, args.out or "./QQplot.png", **common)
+        else:
+            parser.error("Unknown plot type: " + args.plot)
     except Exception:
         logger.error(traceback.format_exc())
-        logger.error(f"qqman.py failure on arguments: {args}")
+        raise SystemExit(1)

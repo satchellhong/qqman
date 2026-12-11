@@ -1,6 +1,6 @@
 # qqman 2.0.0 — scientific/API revision plan
 
-**Status: design only, not implemented or released.** The branch starts from the validated 1.1.1 maintenance candidate. No 2.x scientific feature may be advertised as available until it passes independent reference and release tests.
+**Status: first development implementation (`2.0.0.dev0`), not released.** The branch implements the proposed core coordinate/scale/censoring APIs, with a frozen 1.1.1 legacy module and a development README/migration guide. Local tests passed; the actual R differential and full multi-environment release gate must still pass. Treat this document as design and acceptance criteria, not a stable API promise.
 
 ## Scope and version policy
 
