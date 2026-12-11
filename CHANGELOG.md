@@ -1,0 +1,25 @@
+# Changelog
+
+## 1.1.1
+
+### Compatibility and maintenance
+- Allow pandas 3.x while retaining the declared Python >=3.8 minimum.
+- Add regression tests, dependency-lock checks and installed-wheel CI.
+- Restore the original commits from Michael Denyer's PRs [#4](https://github.com/satchellhong/qqman/pull/4) and [#5](https://github.com/satchellhong/qqman/pull/5). Thanks to Michael for the compatibility and plotting fixes and regression tests.
+
+### Manhattan plots
+- Sort numeric chromosome labels naturally, including labels with a chr prefix, while retaining explicitly provided categorical order.
+- Do not mutate the caller's DataFrame.
+- Preserve marker positions for invalid p-values while excluding their invalid y-coordinates.
+- Handle small-chromosome gaps, excessive colormap sizes, and invalid inputs more clearly.
+
+### QQ plots
+- Include valid p-values of exactly 1 in the empirical and expected quantiles.
+- Warn and exclude non-finite, nonpositive and above-one p-values. Do not substitute a guessed value for numerical underflow.
+- Avoid singular axis ranges for singleton or constant inputs.
+- Respect caller-provided scatter color and reject empty valid input.
+
+### Plot output
+- Save the figure that owns the supplied axes, infer format from the filename extension, save before showing, and close only internally created figures.
+
+These fixes intentionally change plots affected by the corrected behavior; unchanged valid inputs retain the existing API and plotting conventions.

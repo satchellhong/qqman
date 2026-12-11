@@ -187,6 +187,8 @@ if __name__ == "__main__":
 
 Draws a quantile-quantile plot from p-values of GWAS.
 
+Both plotting functions use finite p-values in the interval (0, 1]. Invalid values are reported and excluded from plotting. A zero p-value can indicate numerical underflow; provide the original higher-precision value when available. Manhattan plots retain the original SNP positions for masked values, whereas QQ plots compute expected quantiles from the retained valid values.
+
 ### <a name="h31">3.1. Parameters</a>
 
 <table style="border-collapse: collapse; border: none; text-align: left;">
