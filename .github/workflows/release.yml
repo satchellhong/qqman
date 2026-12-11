@@ -1,6 +1,10 @@
 name: Publish qqman to PyPI
 
 on:
+  # One-time authorized 2.0.0 transition; later releases remain manual.
+  push:
+    branches: [master]
+    paths: [pyproject.toml]
   workflow_dispatch:
     inputs:
       version:
@@ -17,17 +21,22 @@ concurrency:
 
 jobs:
   check-release:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.repository == 'satchellhong/qqman' && github.event.before == 'b1b479e2e93c16a6674b9f10dd8c19b064c91c0b')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify authorized one-time release tree
+        if: github.event_name == 'push'
+        run: git diff --exit-code 7c736230b01e558c15f5c2f367e8fd0806de0bdb HEAD -- . ':(exclude).github/workflows/release.yml'
       - name: Verify branch, repository and exact package version
         env:
-          EXPECTED_VERSION: ${{ inputs.version }}
+          EXPECTED_VERSION: ${{ github.event_name == 'push' && '2.0.0' || inputs.version }}
         run: |
           python - <<'PY'
           import os, re, tomllib
@@ -71,3 +80,44 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           attestations: true
+
+  verify-publication:
+    name: Verify public PyPI distributions
+    needs: [publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: qqman-distribution-checksums
+          path: checksums
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm exact uploaded files and version are publicly available
+        run: |
+          python - <<'PY'
+          import json, time, urllib.request, urllib.error
+          from pathlib import Path
+          expected = {}
+          for line in Path("checksums/qqman-SHA256SUMS").read_text().splitlines():
+              digest, filename = line.split()
+              expected[filename] = digest
+          wheel, = [name for name in expected if name.endswith(".whl")]
+          version = wheel.split("-")[1]
+          url = f"https://pypi.org/pypi/qqman/{version}/json"
+          for attempt in range(12):
+              try:
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      data = json.load(response)
+                  actual = {f["filename"]: f["digests"]["sha256"] for f in data["urls"]}
+                  if actual == expected and data["info"]["version"] == version:
+                      print(f"Public PyPI {version} verified: both SHA-256 digests match.")
+                      for name, digest in sorted(actual.items()):
+                          print(digest, name)
+                      break
+              except (urllib.error.URLError, TimeoutError):
+                  pass
+              time.sleep(10)
+          else:
+              raise SystemExit("Public PyPI version or artifact digests did not match.")
+          PY
