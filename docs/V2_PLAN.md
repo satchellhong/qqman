@@ -1,6 +1,6 @@
 # qqman 2.0.0 — scientific/API revision plan
 
-**Status: first development implementation (`2.0.0.dev0`), not released.** The branch implements the proposed core coordinate/scale/censoring APIs, with a frozen 1.1.1 legacy module and a development README/migration guide. Local tests passed; the actual R differential and full multi-environment release gate must still pass. Treat this document as design and acceptance criteria, not a stable API promise.
+**Status: 2.0.0 release-candidate verification.** The prior `2.0.0.dev0` implementation passed all 17 CI jobs, including actual R differential checks and the real PyPI 1.1.1 upgrade and rollback matrix ([run 48706370563](https://github.com/satchellhong/qqman/actions/runs/48706370563)). This document records the design and acceptance criteria. The exact 2.0.0 artifacts must pass the strengthened release gate before publication.
 
 ## Scope and version policy
 
@@ -9,9 +9,9 @@
 - Keep Python/dependency support unless a technical requirement and validation justify a change. Document supported versions precisely.
 - Document all scientific behavior in the version-specific README used as PyPI's long description. Include runnable examples, explicit limitations, citations, and upgrade/pinning instructions.
 
-## Scientific design targets (proposed, not a released API)
+## Scientific design targets (implemented in the candidate)
 
-| Area | 1.x | Planned 2.x |
+| Area | 1.x | 2.x design |
 | --- | --- | --- |
 | Manhattan x-axis | Marker rank within chromosome | Physical BP-based layout by default, independently compared against R qqman; explicit legacy rank mode |
 | P-value inputs | Raw finite binary64 probabilities in (0,1] | Explicit raw/log-p representation, preserving extreme representable input and validating scale |
@@ -38,6 +38,6 @@ Reference inputs: [R qqman](https://github.com/stephenturner/qqman), [R ppoints]
 4. Build and test the exact release wheel and sdist, verify the packaged README, run every documented Python example, and require all CI checks before publishing.
 5. Update version metadata to 2.0.0 only for the approved release; publish a user-facing migration guide, release notes and stable 1.x version-pinning instructions.
 
-## Example migration notice (to finalize after implementation)
+## Migration notice
 
 Users who need the historical layout and API should pin the latest validated 1.x release (for example `qqman==1.1.1`, or `qqman>=1.1.1,<2`). The unpinned install command will select 2.x when it becomes the newest compatible stable PyPI release. The 2.x README must clearly identify all intentional changes and show how to request legacy behavior using the final verified API.

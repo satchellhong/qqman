@@ -1,6 +1,6 @@
 """Verify real PyPI upgrade/downgrade against the exact release artifacts.
 
-Run in an isolated CI Python environment with public qqman 1.1.1 (or 1.1.0 if 1.1.1 is not yet published) installed.
+Run in an isolated CI Python environment with public qqman 1.1.1 installed.
 All plotting comparisons use valid inputs unaffected by intentional bug fixes.
 """
 import importlib.metadata as metadata
@@ -89,7 +89,7 @@ def main():
     sdist, = artifacts.glob("qqman-*.tar.gz")
     version = wheel.name.split("-")[1]
     baseline_version = metadata.version("qqman")
-    assert baseline_version in ("1.1.0", "1.1.1")
+    assert baseline_version == "1.1.1"
     assert version.split(".")[0] == "2"
     baseline = subprocess_snapshot()
     before = dep_versions()

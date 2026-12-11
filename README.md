@@ -1,8 +1,8 @@
 # qqman for Python
 
-[![PyPI stable releases](https://img.shields.io/pypi/v/qqman)](https://pypi.org/project/qqman/) ![Development](https://img.shields.io/badge/development-2.0.0.dev0-orange) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+[![PyPI stable releases](https://img.shields.io/pypi/v/qqman)](https://pypi.org/project/qqman/) ![Documentation](https://img.shields.io/badge/docs-2.0.0-blue) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-**Development documentation for qqman 2.0.0.dev0 — not a stable release.** This branch implements the new 2.x scientific API; it must pass the full release gate before publication. For stable installations and reproducibility, see the [1.x release history](https://pypi.org/project/qqman/#history) and [1.1.1 documentation](https://github.com/satchellhong/qqman/blob/maintenance/v1.1.1/README.md).
+**Documentation for qqman 2.0.0.** This major release changes the default Manhattan plot coordinate system and the handling of raw zero p-values. For historical reproducibility, see the [1.x release history](https://pypi.org/project/qqman/#history) and [1.1.1 documentation](https://github.com/satchellhong/qqman/blob/b1b479e2e93c16a6674b9f10dd8c19b064c91c0b/README.md).
 
 A lightweight Python package for Manhattan and quantile–quantile (QQ) plots of genome-wide association study (GWAS) summary statistics. Inspired by [R qqman](https://github.com/stephenturner/qqman). The 2.x revision makes genomic spacing and significance representation explicit, including extremely small p-values.
 
@@ -13,17 +13,23 @@ A lightweight Python package for Manhattan and quantile–quantile (QQ) plots of
 | 1.x | Historical SNP rank | Omitted with diagnostics in 1.1.1 | Existing workflows and historical figures |
 | 2.x | BP-based by default; rank mode available | Explicit policy; unknown zero raises by default | New scientific workflows |
 
-For existing analyses, pin the exact previously used release. To remain on the 1.x maintenance line after 2.x is published:
+To install the version documented here when available on PyPI:
+
+```bash
+python -m pip install qqman==2.0.0
+```
+
+For existing analyses, pin the exact previously used release and its dependencies. To remain on the 1.x maintenance line:
 
 ```bash
 python -m pip install 'qqman>=1.1.1,<2'
 ```
 
-On Windows Command Prompt, use double quotes around the requirement. To evaluate this unreleased development version, check out a specific commit of the `development/v2.0.0` branch and use `python -m pip install .` in an isolated environment. Do not use unreleased builds as a stable dependency. See the [migration guide](https://github.com/satchellhong/qqman/blob/development/v2.0.0/docs/MIGRATION_2.md).
+On Windows Command Prompt, use double quotes around the requirement. An unpinned `pip install qqman` or `pip install --upgrade qqman` can select a newer major version; existing installed environments are not automatically updated. See the [migration guide](https://github.com/satchellhong/qqman/blob/development/v2.0.0/docs/MIGRATION_2.md) before changing an established analysis.
 
 ## Requirements
 
-Python >=3.8, NumPy >=1.23.5,<3, pandas >=1.5.3,<4, and Matplotlib >=3.7,<4. The development CI exercises representative Python 3.8–3.14 and dependency combinations plus installed-package upgrade/downgrade checks on Linux, Windows and macOS. pandas 3 requires a sufficiently recent Python version.
+Python >=3.8, NumPy >=1.23.5,<3, pandas >=1.5.3,<4, and Matplotlib >=3.7,<4. The release CI exercises representative Python 3.8–3.14 and dependency combinations plus installed-package upgrade/downgrade checks on Linux, Windows and macOS. pandas 3 requires a sufficiently recent Python version.
 
 ## Quick start
 

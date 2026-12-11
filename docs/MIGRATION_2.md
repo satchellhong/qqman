@@ -1,6 +1,6 @@
 # Migration from qqman 1.x to 2.x
 
-**Status: development draft for 2.0.0.dev0.** The new defaults intentionally change some plots. Review the release-specific README and validated changelog before adopting 2.0.0.
+**Applies to version 2.0.0.** The new defaults intentionally change some plots. Review the release-specific README and changelog before adopting 2.0.0.
 
 | Concern | 1.1.1 | 2.x |
 | --- | --- | --- |
@@ -22,4 +22,4 @@ BP-based plots use observed-span cumulative coordinates, not complete reference 
 
 All new options are keyword-only; existing positional arguments keep their meaning except the intentional change in `gap` units/default. The CLI now exposes scale, coordinate mode, column names and zero policy, and returns nonzero on failure.
 
-See the [development README](https://github.com/satchellhong/qqman/blob/development/v2.0.0/README.md) for the exact API and executable examples.
+See the [2.0.0 README](https://github.com/satchellhong/qqman/blob/development/v2.0.0/README.md) for the exact API and executable examples.

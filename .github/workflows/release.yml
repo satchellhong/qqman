@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Exact version in pyproject.toml (for example, 1.1.1)'
+        description: 'Exact version in pyproject.toml (for example, 2.0.0)'
         required: true
         type: string
 
@@ -59,6 +59,14 @@ jobs:
         with:
           name: qqman-distributions
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: qqman-distribution-checksums
+          path: checksums
+      - name: Verify tested distribution hashes before upload
+        run: |
+          cd dist
+          sha256sum --strict --check ../checksums/qqman-SHA256SUMS
       - name: Publish to PyPI via Trusted Publishing
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
