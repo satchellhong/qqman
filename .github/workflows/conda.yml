@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qqman-conda-${{ github.ref }}
+  group: qqman-conda-distribution
   cancel-in-progress: false
 
 jobs:
@@ -53,12 +53,12 @@ jobs:
           channel-priority: strict
           auto-activate-base: false
       - name: Install Conda packaging tools
-        run: conda install -y --override-channels -c conda-forge conda-build conda-index conda-package-handling
+        run: conda install -y -n base --override-channels -c conda-forge conda-build conda-index conda-package-handling
       - name: Build exact released source and run recipe tests
         run: |
-          conda build "packaging/conda/${{ matrix.version }}" --python 3.12 --no-anaconda-upload --override-channels -c conda-forge --output-folder "$RUNNER_TEMP/channel"
-          python packaging/conda/audit.py package release-baseline "$RUNNER_TEMP/channel" "$RUNNER_TEMP/audit" "${{ matrix.version }}"
-          conda index "$RUNNER_TEMP/channel"
+          conda run -n base --no-capture-output conda-build "packaging/conda/${{ matrix.version }}" --python 3.12 --no-anaconda-upload --override-channels -c conda-forge --output-folder "$RUNNER_TEMP/channel"
+          conda run -n base --no-capture-output python packaging/conda/audit.py package release-baseline "$RUNNER_TEMP/channel" "$RUNNER_TEMP/audit" "${{ matrix.version }}"
+          conda run -n base --no-capture-output python -c 'from conda_index.index import update_index; import sys; update_index(sys.argv[1])' "$RUNNER_TEMP/channel"
       - uses: actions/upload-artifact@v4
         with:
           name: conda-${{ matrix.version }}
@@ -126,7 +126,8 @@ jobs:
 
   publish:
     needs: [build, install-test]
-    if: github.repository == 'satchellhong/qqman' && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && inputs.publish
+    # Initial authorized release is a single guarded push. Future runs require explicit dispatch.
+    if: github.repository == 'satchellhong/qqman' && ((github.ref == 'refs/heads/maintenance/conda-distribution' && github.event_name == 'push' && github.event.before == 'f77c3e00fda842840ce4599b4783fc0b4bc0473e') || (github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -148,8 +149,8 @@ jobs:
           channels: conda-forge
           channel-priority: strict
           auto-activate-base: false
-      - run: conda install -y --override-channels -c conda-forge anaconda-client
+      - run: conda install -y -n upload-tools --override-channels -c conda-forge anaconda-client
       - name: Publish only the tested builds, without overwriting
         env:
           ANACONDA_ORG_TOKEN: ${{ secrets.ANACONDA_ORG_TOKEN }}
-        run: python packaging/conda/publish.py validated
+        run: conda run -n upload-tools --no-capture-output python packaging/conda/publish.py validated

@@ -46,7 +46,7 @@ def main():
         else:
             # Pass the secret only to the authenticated upload command, not to any build/test step.
             # Suppress subprocess output on failure to avoid accidental credential disclosure.
-            result = subprocess.run(["anaconda", "-t", token, "upload", "-u", OWNER,
+            result = subprocess.run(["anaconda", "-t", token, "org", "upload", "-u", OWNER,
                                      "-l", "main", str(package)],
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             if result.returncode:

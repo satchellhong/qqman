@@ -14,7 +14,7 @@ build:
 
 requirements:
   host:
-    - python
+    - python >=3.8
     - pip
     - hatchling
   run:
@@ -33,7 +33,7 @@ test:
   source_files:
     - tests/test_*.py
   commands:
-    - python -m pytest tests -q
+    - MPLBACKEND=Agg python -m pytest tests -q
 
 about:
   home: https://tensaxis.com/
