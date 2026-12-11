@@ -1,0 +1,65 @@
+name: Publish qqman to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Exact version in pyproject.toml (for example, 1.1.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qqman-pypi-release
+  cancel-in-progress: false
+
+jobs:
+  check-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify branch, repository and exact package version
+        env:
+          EXPECTED_VERSION: ${{ inputs.version }}
+        run: |
+          python - <<'PY'
+          import os, re, tomllib
+          from pathlib import Path
+          assert os.environ["GITHUB_REPOSITORY"] == "satchellhong/qqman"
+          assert os.environ["GITHUB_REF"] == "refs/heads/master", "Publish only from master"
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "Stable versions only"
+          assert version == os.environ["EXPECTED_VERSION"], "Requested version does not match project"
+          print("Release candidate:", version)
+          PY
+  validate:
+    needs: check-release
+    uses: ./.github/workflows/validation.yml
+
+  publish:
+    name: Publish tested distributions
+    needs: [check-release, validate]
+    if: github.repository == 'satchellhong/qqman' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/qqman/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: qqman-distributions
+          path: dist
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          attestations: true
