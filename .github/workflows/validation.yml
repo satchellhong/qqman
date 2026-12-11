@@ -82,6 +82,8 @@ jobs:
           cp -r tests "$RUNNER_TEMP/qqman-release-tests"
           cd "$RUNNER_TEMP"
           python -m pytest qqman-release-tests -q -W error
+      - name: Verify PyPI README metadata and run documentation examples
+        run: python tests/check_readme_examples.py README.md dist/*.whl
       - uses: actions/upload-artifact@v4
         with:
           name: qqman-distributions
