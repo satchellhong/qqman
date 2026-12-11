@@ -1,9 +1,10 @@
 """Verify real PyPI upgrade/downgrade against the exact release artifacts.
 
-Run in an isolated CI Python environment with qqman==1.1.0 already installed.
+Run in an isolated CI Python environment with public qqman 1.1.1 installed.
 All plotting comparisons use valid inputs unaffected by intentional bug fixes.
 """
 import importlib.metadata as metadata
+import hashlib
 import inspect
 import json
 import os
@@ -12,11 +13,14 @@ import subprocess
 import sys
 
 
-def snapshot():
+def snapshot(mode='legacy'):
     import matplotlib.pyplot as plt
     import numpy as np
     import pandas as pd
-    from qqman import qqman
+    if mode == 'legacy' and metadata.version('qqman').split('.')[0] == '2':
+        from qqman import legacy as qqman
+    else:
+        from qqman import qqman
 
     def extract(ax):
         return {
@@ -58,6 +62,24 @@ def snapshot():
                 qqman.qqplot(df["P"].to_numpy(), ax=ax, s=size)
                 out["plots"].append(extract(ax))
                 plt.close(fig)
+    if mode == "current":
+        for mode_ in ("bp", "rank"):
+            df = pd.DataFrame({"CHR": [3, 1, 1, 2, 2], "BP": [900, 100, 10000, 20, 900],
+                               "P": ["1e-7890", "0.2", "1e-400", "0.0001", "1"],
+                               "SNP": ["rs0", "rs1", "rs2", "rs3", "rs4"]})
+            fig, ax = plt.subplots()
+            qqman.manhattan(df, ax=ax, position_mode=mode_)
+            out["plots"].append(extract(ax))
+            plt.close(fig)
+        fig, ax = plt.subplots()
+        qqman.qqplot(["1e-7890", "1.23456e-400", "0.1", "1"], ax=ax)
+        out["plots"].append(extract(ax))
+        plt.close(fig)
+        fig, ax = plt.subplots()
+        qqman.qqplot([0, 0, 1e-12, .1, 1], ax=ax,
+                      zero_policy="censor", zero_upper_bound_log10=300)
+        out["plots"].append(extract(ax))
+        plt.close(fig)
     print(json.dumps(out, allow_nan=False, sort_keys=True))
 
 
@@ -69,11 +91,20 @@ def dep_versions():
     }
 
 
-def subprocess_snapshot():
-    return json.loads(subprocess.check_output(
-        [sys.executable, str(Path(__file__).resolve()), "--snapshot"],
+def subprocess_snapshot(mode="legacy"):
+    output = subprocess.check_output(
+        [sys.executable, str(Path(__file__).resolve()), "--snapshot", mode],
         text=True, cwd=Path(__file__).resolve().parent,
-    ))
+    )
+    return json.loads(output.strip().splitlines()[-1])
+
+
+def package_source_hashes():
+    root = Path(metadata.distribution("qqman").locate_file("qqman"))
+    result = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in root.rglob("*.py")}
+    assert result
+    return result
 
 
 def pip(*args):
@@ -85,9 +116,11 @@ def main():
     wheel, = artifacts.glob("qqman-*.whl")
     sdist, = artifacts.glob("qqman-*.tar.gz")
     version = wheel.name.split("-")[1]
-    assert version != "1.1.0"
-    assert metadata.version("qqman") == "1.1.0"
+    baseline_version = metadata.version("qqman")
+    assert baseline_version == "1.1.1"
+    assert version == "1.1.2"
     baseline = subprocess_snapshot()
+    baseline_sources = package_source_hashes()
     before = dep_versions()
     print("Previous release installed with:", {k: before[k] for k in (
         "numpy", "pandas", "matplotlib"
@@ -99,17 +132,20 @@ def main():
         assert metadata.version("qqman") == version
         assert dep_versions() == before, "Upgrade changed existing dependencies"
         assert subprocess_snapshot() == baseline, "Normal plotting behavior changed"
-        print("Upgrade and 36 plot/API comparisons PASS:", artifact.name, flush=True)
-        pip("install", "qqman==1.1.0")
+        print("Upgrade and 36 legacy plot/API comparisons PASS:", artifact.name, flush=True)
+        assert package_source_hashes() == baseline_sources, "Scientific source changed"
+        print("1.1.1 -> 1.1.2 source identity and 36 plot/API comparisons PASS:", artifact.name, flush=True)
+        pip("install", "qqman==" + baseline_version)
         pip("check")
-        assert metadata.version("qqman") == "1.1.0"
+        assert metadata.version("qqman") == baseline_version
         assert dep_versions() == before, "Downgrade changed existing dependencies"
         assert subprocess_snapshot() == baseline, "Previous release no longer matches"
-        print("Downgrade to original PyPI release PASS", flush=True)
+        assert package_source_hashes() == baseline_sources
+        print("Downgrade to original PyPI release PASS:", baseline_version, flush=True)
 
 
 if __name__ == "__main__":
     if sys.argv[1] == "--snapshot":
-        snapshot()
+        snapshot(sys.argv[2] if len(sys.argv) > 2 else 'legacy')
     else:
         main()

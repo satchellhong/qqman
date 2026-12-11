@@ -1,23 +1,27 @@
 # qqman for Python
 
-[![PyPI](https://img.shields.io/badge/PyPI-qqman-blue)](https://pypi.org/project/qqman/) [![Documentation](https://img.shields.io/badge/docs-1.1.1-green)](https://pypi.org/project/qqman/1.1.1/) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+[![TENSAXIS](https://img.shields.io/badge/TENSAXIS-tensaxis.com-183349)](https://tensaxis.com/)
+
+An open-source research software project maintained under the [TENSAXIS](https://tensaxis.com/) brand. Original developer: Seokchol Hong. Existing contributor attribution and MIT licensing are preserved.
+
+[![PyPI](https://img.shields.io/badge/PyPI-qqman-blue)](https://pypi.org/project/qqman/) [![Documentation](https://img.shields.io/badge/docs-1.1.2-green)](https://pypi.org/project/qqman/1.1.2/) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 A lightweight Python library for visualizing genome-wide association study (GWAS) results with Manhattan and quantile–quantile (QQ) plots. Accepts PLINK-style whitespace-delimited association files and pandas DataFrames; QQ plots also accept Series, NumPy arrays, and lists. Inspired by the [R qqman package](https://github.com/stephenturner/qqman).
 
-**This documentation describes qqman 1.1.1 (the 1.x maintenance series).** It preserves the existing public API and rank-based Manhattan layout. A separate 2.x major revision is planned for physical base-pair coordinates and an explicit p-value representation and underflow policy. Those 2.x features are **not** available in 1.1.1.
+**This documentation describes qqman 1.1.2 (the 1.x maintenance series).** This TENSAXIS branding and metadata patch preserves the Python source, public API, rank-based Manhattan layout and dependency requirements of 1.1.1. The separate 2.x series provides BP-based coordinates and explicit probability representations and zero policies; these features are not available in 1.x.
 
 ## Choose the version for your workflow
 
 | Version | Intended use |
 | --- | --- |
 | `1.1.0` and earlier | Reproduce an existing analysis with the original package version. |
-| `1.1.1` / `1.x` | Maintain the existing API and rank-based layout, with corrected plotting and input-handling bugs and pandas 3 compatibility. |
-| `2.x` (in development) | Planned scientific/API revision; defaults and plot coordinates may change. Consult its migration guide when released. |
+| `1.1.2` / `1.x` | Maintain the existing API and rank-based layout, with corrected plotting and input-handling bugs and pandas 3 compatibility. |
+| `2.x` | Current major series with BP layout and explicit probability handling. Consult the [migration guide](https://github.com/satchellhong/qqman/blob/master/docs/MIGRATION_2.md). |
 
 To reproduce this documented release exactly:
 
 ```bash
-python -m pip install qqman==1.1.1
+python -m pip install qqman==1.1.2
 ```
 
 To allow future maintenance updates without automatically installing a major revision:
@@ -34,16 +38,16 @@ On Windows Command Prompt, use double quotes around the version constraint. For 
 python -m pip install qqman
 ```
 
-The unpinned command installs the newest compatible PyPI release, which may eventually be 2.x. To use the API documented here, prefer the version constraints above.
+The unpinned command installs the newest compatible PyPI release, which is the 2.x series if compatible with your environment. To use the API documented here, prefer the version constraints above.
 
-| Dependency | Supported requirement in 1.1.1 |
+| Dependency | Supported requirement in 1.1.2 |
 | --- | --- |
 | Python | >=3.8 |
 | NumPy | >=1.23.5, <3 |
 | pandas | >=1.5.3, <4 |
 | Matplotlib | >=3.7, <4 |
 
-Python 3.8–3.14 and representative dependency combinations are tested in CI; pandas 3 requires a sufficiently recent Python version. Existing 1.1.0 wheel/sdist upgrade and downgrade paths are also tested on Linux, macOS and Windows. See [validation runs](https://github.com/satchellhong/qqman/actions/workflows/validation.yml). These checks cover representative environments, not every possible dependency combination.
+Python 3.8–3.14 and representative dependency combinations are tested in CI; pandas 3 requires a sufficiently recent Python version. Existing 1.1.0 upgrade and downgrade paths were tested for 1.1.1; the branding patch checks the 1.1.1 baseline against 1.1.2 on Linux, macOS and Windows. See [validation runs](https://github.com/satchellhong/qqman/actions/workflows/validation.yml). These checks cover representative environments, not every possible dependency combination.
 
 ## Quick start
 
@@ -94,14 +98,14 @@ This is a diagnostic visualization, not a formal test of population stratificati
 
 ### P-value precision and zero values
 
-Both functions accept **raw p-values**, not precomputed `-log10(P)` values. The valid plotted domain is finite `0 < P <= 1`. In 1.1.1:
+Both functions accept **raw p-values**, not precomputed `-log10(P)` values. The valid plotted domain is finite `0 < P <= 1`. In 1.1.2 (unchanged from 1.1.1):
 
 - `P = 1` is valid and maps to zero; QQ plots now include it in the sample size.
 - Positive representable binary64 p-values are log-transformed without arbitrary clipping.
 - `P = 0`, negative values, values above one, missing values and infinities are reported and omitted from plotting. Manhattan plots preserve their marker positions; QQ plots recompute expected quantiles using the remaining values.
 - If no valid p-values remain, the function raises an error. Non-numeric or complex inputs are rejected.
 
-A stored zero may represent numerical underflow, not absence of association. **Omitting such markers can hide the most significant associations and affect QQ interpretation.** Use original representable positive p-values when available. If the analysis supplies only `-log10(P)` or values below binary64 representability, do not treat them as raw p-values in this version. Explicit log-space and censored-value support is reserved for the next major revision; 1.x does not reconstruct a lost p-value.
+A stored zero may represent numerical underflow, not absence of association. **Omitting such markers can hide the most significant associations and affect QQ interpretation.** Use original representable positive p-values when available. If the analysis supplies only `-log10(P)` or values below binary64 representability, do not treat them as raw p-values in this version. Explicit log-space and censored-value support is provided in the separate 2.x series; 1.x does not reconstruct a lost p-value.
 
 ## API reference
 
@@ -163,7 +167,11 @@ fig.savefig('combined.svg')
 plt.close(fig)
 ```
 
-## What changed in 1.1.1?
+## What changed in 1.1.2?
+
+- TENSAXIS branding, project homepage, citation metadata, and updated version guidance only. Scientific implementation and API are unchanged from 1.1.1.
+
+## Changes previously introduced in 1.1.1
 
 - Compatibility with pandas 3 while retaining the previous minimum Python and core dependency requirements.
 - Natural numeric chromosome ordering (including numeric strings and `chr` prefixes), preserving explicit categorical ordering.
@@ -171,14 +179,17 @@ plt.close(fig)
 - Fixed figure ownership and output format detection, small-chromosome spacing, custom scatter colors and several data/coordinate handling defects.
 - Existing public signatures, import path, and the historical rank-based x-axis remain unchanged.
 
-Bug fixes intentionally affect previously incorrect output, including plots with numeric chromosome strings, small chromosome groups, or `P=1` in QQ plots. See the [changelog](https://github.com/satchellhong/qqman/blob/maintenance/v1.1.1/CHANGELOG.md) and [release history](https://pypi.org/project/qqman/#history).
+Bug fixes intentionally affect previously incorrect output, including plots with numeric chromosome strings, small chromosome groups, or `P=1` in QQ plots. See the [changelog](https://github.com/satchellhong/qqman/blob/maintenance/v1.1.2/CHANGELOG.md) and [release history](https://pypi.org/project/qqman/#history).
 
 ## Reproducibility, citation and support
 
-Record the qqman version, Python/dependency versions, input p-value representation and any custom thresholds in your analysis. If you use 1.x figures in a report, state that the Manhattan layout is rank-based. For attribution, cite **Seokchol Hong, qqman for Python, version 1.1.1**, with the [PyPI project](https://pypi.org/project/qqman/) or [GitHub repository](https://github.com/satchellhong/qqman). No DOI is asserted here.
+Record the qqman version, Python/dependency versions, input p-value representation and any custom thresholds in your analysis. If you use 1.x figures in a report, state that the Manhattan layout is rank-based. For attribution, cite **Seokchol Hong, qqman for Python, version 1.1.2**, with the [version-specific PyPI release](https://pypi.org/project/qqman/1.1.2/) and its archival DOI when available. R qqman is a methodological and inspiration reference, not a substitute for citing this Python version.
 
 Report reproducible problems on the [GitHub issue tracker](https://github.com/satchellhong/qqman/issues), including your installed version, dependency versions and a minimal non-sensitive example. Please do not post private genomic or patient data.
 
 ## Credits and license
 
-Author: [Seokchol Hong](https://github.com/satchellhong). Thanks to Michael Denyer for the original maintenance contributions in [PR #4](https://github.com/satchellhong/qqman/pull/4) and [PR #5](https://github.com/satchellhong/qqman/pull/5), and to the other contributors. Distributed under the [MIT license](https://github.com/satchellhong/qqman/blob/master/LICENSE).
+Author: [Seokchol Hong](https://github.com/satchellhong). Maintained under [TENSAXIS](https://tensaxis.com/). Thanks to Michael Denyer for the original maintenance contributions in [PR #4](https://github.com/satchellhong/qqman/pull/4) and [PR #5](https://github.com/satchellhong/qqman/pull/5), and to the other contributors. Distributed under the [MIT license](https://github.com/satchellhong/qqman/blob/master/LICENSE).
+
+
+Reference: Turner, S. D. (2018). *qqman: an R package for visualizing GWAS results using Q-Q and manhattan plots*. Journal of Open Source Software, 3(25), 731. https://doi.org/10.21105/joss.00731. The Python implementation originated independently in 2020, inspired by the earlier R project. No upstream endorsement or new statistical method is claimed.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2
+
+- Introduce TENSAXIS branding and https://tensaxis.com/ as the project homepage in the README and package metadata.
+- Preserve original author and contributor attribution, independent Python software citation, upstream references, and MIT license.
+- Add version-specific citation metadata and source identity checks.
+- Branding and metadata only: Python implementation files, existing regression tests, API and core dependency requirements are unchanged from 1.1.1.
+
 ## 1.1.1
 
 ### Compatibility and maintenance
