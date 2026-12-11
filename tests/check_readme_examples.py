@@ -38,6 +38,11 @@ def main():
             ("log-manhattan.png", b"\x89PNG"),
             ("censored-qq.png", b"\x89PNG"),
             ("legacy.png", b"\x89PNG"),
+            ("legacy-manhattan.png", b"\x89PNG"),
+            ("legacy-qqplot.png", b"\x89PNG"),
+            ("legacy-file.png", b"\x89PNG"),
+            ("legacy-qq.png", b"\x89PNG"),
+            ("subplot-gallery.png", b"\x89PNG"),
         ]:
             assert (root / name).read_bytes().startswith(magic), name
     print("README metadata and %d runnable examples PASS" % len(examples))
