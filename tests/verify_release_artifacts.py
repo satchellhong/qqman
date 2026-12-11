@@ -29,6 +29,9 @@ def check_metadata(raw, project, readme):
     assert {r for r in actual if r.marker is None} == expected, actual
     assert {r.name for r in expected} == {"numpy", "pandas", "matplotlib"}
     assert "Development Status :: 5 - Production/Stable" in m.get_all("Classifier", [])
+    assert "TENSAXIS" in m["Summary"]
+    assert "Homepage, https://tensaxis.com/" in m.get_all("Project-URL", [])
+    assert "TENSAXIS, https://tensaxis.com/" in m.get_all("Project-URL", [])
     return m
 
 
@@ -37,7 +40,7 @@ def main():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     version = project["version"]
-    assert version.split(".")[0] == "2" and len(version.split(".")) == 3
+    assert version == "2.0.2"
     wheel = dist / ("qqman-" + version + "-py3-none-any.whl")
     sdist = dist / ("qqman-" + version + ".tar.gz")
     assert set(dist.iterdir()) == {wheel, sdist}, "Unexpected distribution files"
@@ -80,7 +83,7 @@ def main():
         for png in gallery:
             name = png.relative_to(ROOT).as_posix()
             assert s.extractfile(files[root + name]).read() == png.read_bytes(), name
-        for name in ("README.md", "pyproject.toml", "LICENSE", "docs/generate_gallery.py", "docs/MIGRATION_2.md"):
+        for name in ("README.md", "pyproject.toml", "LICENSE", "docs/generate_gallery.py", "docs/MIGRATION_2.md", "CITATION.cff", "docs/BRANDING_RELEASE.md"):
             assert s.extractfile(files[root + name]).read() == (ROOT / name).read_bytes(), name
         sm = check_metadata(s.extractfile(files[root + "PKG-INFO"]).read(), project, readme)
         for key in ("Name", "Version", "Requires-Python", "Requires-Dist",

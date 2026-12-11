@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "qqman"
-version = "2.0.1"
-description = "Draws Manhattan plot and QQ plot using plink assoc output"
+version = "2.0.2"
+description = "Manhattan and Q-Q plots for GWAS summary statistics - maintained by TENSAXIS"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
@@ -40,7 +40,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/satchellhong/qqman"
+Homepage = "https://tensaxis.com/"
+Documentation = "https://github.com/satchellhong/qqman/blob/master/README.md"
+"TENSAXIS" = "https://tensaxis.com/"
 "Bug Tracker" = "https://github.com/satchellhong/qqman/issues"
 "Source Code" = "https://github.com/satchellhong/qqman"
 

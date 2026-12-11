@@ -3,7 +3,7 @@ name: qqman validation
 on:
   workflow_call:
   push:
-    branches: [master, 'maintenance/v1.1.1', 'development/v2.0.0', 'maintenance/v2.0.1']
+    branches: [master, 'maintenance/v2.0.2']
   pull_request:
     branches: [master]
 
@@ -11,6 +11,36 @@ permissions:
   contents: read
 
 jobs:
+  branding-identity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prove unchanged implementation, tests, dependencies and license
+        run: |
+          git diff --exit-code 4b1ffbfb426bc2fa23e640f96e488b2871f727c4 HEAD -- qqman LICENSE ':(glob)tests/test_*.py'
+          python - <<'PY'
+          import subprocess, tomllib
+          from pathlib import Path
+          old = tomllib.loads(subprocess.check_output(["git","show","4b1ffbfb426bc2fa23e640f96e488b2871f727c4:pyproject.toml"], text=True))
+          new = tomllib.loads(Path("pyproject.toml").read_text())
+          for key in ["version","description","urls"]:
+              old["project"].pop(key)
+              new["project"].pop(key)
+          assert old == new
+          lock = subprocess.check_output(["git","show","4b1ffbfb426bc2fa23e640f96e488b2871f727c4:uv.lock"], text=True)
+          assert lock.replace('name = "qqman"\nversion = "2.0.1"','name = "qqman"\nversion = "2.0.2"') == Path("uv.lock").read_text()
+          print("Exact baseline source, original tests, license and dependencies PASS")
+          PY
+      - name: Validate citation metadata
+        run: |
+          python -m pip install cffconvert
+          cffconvert --validate
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -63,7 +93,7 @@ jobs:
       - run: python -m pip install uv
       - run: uv lock --check
   release-artifact:
-    needs: [test, lock, r-reference]
+    needs: [test, lock, r-reference, branding-identity]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,7 +127,7 @@ jobs:
           python -m pip check
           cp -r tests "$RUNNER_TEMP/qqman-sdist-tests"
           cd "$RUNNER_TEMP"
-          python -c 'import importlib.metadata as m; assert m.version("qqman") == "2.0.1"; print("Installed exact source distribution:", m.version("qqman"))'
+          python -c 'import importlib.metadata as m; assert m.version("qqman") == "2.0.2"; print("Installed exact source distribution:", m.version("qqman"))'
           python -m pytest qqman-sdist-tests -q -W error
       - name: Repeat documentation examples against source-installed package
         run: python tests/check_readme_examples.py README.md dist/*.whl
@@ -151,7 +181,7 @@ jobs:
           python -m pip check
           cp tests/upgrade_compatibility.py "$RUNNER_TEMP/qqman-upgrade.py"
           python "$RUNNER_TEMP/qqman-upgrade.py" "$PWD/dist"
-          python -m pip install "qqman==2.0.0"
+          python -m pip install "qqman==2.0.1"
           python -m pip check
           python "$RUNNER_TEMP/qqman-upgrade.py" "$PWD/dist"
 
