@@ -1,6 +1,10 @@
 name: Publish qqman to PyPI
 
 on:
+  # One-time authorized 2.0.1 transition; later releases remain manual.
+  push:
+    branches: [master]
+    paths: [pyproject.toml]
   workflow_dispatch:
     inputs:
       version:
@@ -17,6 +21,7 @@ concurrency:
 
 jobs:
   check-release:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.repository == 'satchellhong/qqman' && github.event.before == '80338de7ac82f19784242ba2051ce08b3342687b')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,9 +31,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify authorized one-time release tree
+        if: github.event_name == 'push'
+        run: git diff --exit-code 622c83a3f43c7dbbced61b6ba6393bbe624aa3d3 HEAD -- . ':(exclude).github/workflows/release.yml'
       - name: Verify branch, repository and exact package version
         env:
-          EXPECTED_VERSION: ${{ inputs.version }}
+          EXPECTED_VERSION: ${{ github.event_name == 'push' && '2.0.1' || inputs.version }}
         run: |
           python - <<'PY'
           import os, re, tomllib
