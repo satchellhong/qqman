@@ -1,5 +1,7 @@
 # qqman for Python
 
+> **Development branch for 2.0.0 — not released.** The code below still uses the 1.1.1 baseline; the planned scientific/API changes have not been implemented. See the [2.0.0 development plan](https://github.com/satchellhong/qqman/blob/development/v2.0.0/docs/V2_PLAN.md). The remainder of this README documents the 1.x baseline, not the future 2.x API.
+
 [![PyPI](https://img.shields.io/badge/PyPI-qqman-blue)](https://pypi.org/project/qqman/) [![Documentation](https://img.shields.io/badge/docs-1.1.1-green)](https://pypi.org/project/qqman/1.1.1/) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
 A lightweight Python library for visualizing genome-wide association study (GWAS) results with Manhattan and quantile–quantile (QQ) plots. Accepts PLINK-style whitespace-delimited association files and pandas DataFrames; QQ plots also accept Series, NumPy arrays, and lists. Inspired by the [R qqman package](https://github.com/stephenturner/qqman).
