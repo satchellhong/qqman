@@ -1,6 +1,6 @@
 <h1 style="text-align:center">qqman for Python</h1>
 
-![Install with pypi or anaconda](https://img.shields.io/badge/version-v1.1.0-green)
+![Install with pypi or anaconda](https://img.shields.io/badge/version-v1.1.1-green)
 ![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -53,6 +53,8 @@ All dependencies will be installed automatically.
 ## <a name="h2">2. Manhattan Plot</a>
 
 Draws Manhattan plot from PLINK --assoc output or any assoc formatted data that contains [chromosome/basepair/p-value] as columns.
+
+The horizontal axis uses the historical qqman Python SNP rank coordinates: markers are ordered by chromosome and numeric position, then laid out at equal intervals within each chromosome. The spacing is not physical genomic distance and must not be used to infer base-pair distances or LD block sizes. Positions must be real, finite and nonnegative. Chromosome labels may be numeric or strings (including chr prefixes); an explicitly supplied categorical order is preserved.
 
 ### <a name="h21">2.1. Parameters</a>
 <table style="border-collapse: collapse; border: none; text-align: left;">
@@ -119,8 +121,7 @@ Draws Manhattan plot from PLINK --assoc output or any assoc formatted data that 
 </tr>
 <tr>
 <th><code>col_chr</code> : string<br>( optional : default="CHR" )</th>
-<th>A string denoting the column name for the chromosome. Defaults to PLINK’s "CHR" Said column must be numeric.<br>
- If you have X, Y, or MT chromosomes, be sure to renumber these 23, 24, 25, etc.
+<th>A string denoting the column name for the chromosome. Defaults to PLINK’s "CHR". Numeric and string chromosome labels are supported; categorical columns retain their explicit category order.
 </th>
 </tr>
 <tr>
@@ -187,7 +188,7 @@ if __name__ == "__main__":
 
 Draws a quantile-quantile plot from p-values of GWAS.
 
-Both plotting functions use finite p-values in the interval (0, 1]. Invalid values are reported and excluded from plotting. A zero p-value can indicate numerical underflow; provide the original higher-precision value when available. Manhattan plots retain the original SNP positions for masked values, whereas QQ plots compute expected quantiles from the retained valid values.
+Both plotting functions use finite p-values in the interval (0, 1]. Invalid values are reported and excluded from plotting. A zero p-value can indicate numerical underflow; provide the original higher-precision value when available. Manhattan plots retain the original SNP positions for masked values, whereas QQ plots compute plotting-position quantiles using R's ppoints convention from the retained valid values. Excluding underflowed or otherwise invalid p-values can change the sample size and bias interpretation, especially in the tail; use the original representable p-values when possible. The implementation uses binary64 arithmetic and cannot recover values already rounded to zero.
 
 ### <a name="h31">3.1. Parameters</a>
 

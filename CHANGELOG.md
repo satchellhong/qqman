@@ -9,7 +9,9 @@
 
 ### Manhattan plots
 - Sort numeric chromosome labels naturally, including labels with a chr prefix, while retaining explicitly provided categorical order.
-- Do not mutate the caller's DataFrame.
+- Do not mutate the caller's DataFrame or overwrite custom column names with internal coordinates.
+- Preserve numeric BP ordering without integer truncation or platform-dependent overflow; reject nonfinite/negative positions and gaps and complex numeric inputs.
+- Document the historical rank-based x-axis (not physical base-pair spacing).
 - Preserve marker positions for invalid p-values while excluding their invalid y-coordinates.
 - Handle small-chromosome gaps, excessive colormap sizes, and invalid inputs more clearly.
 

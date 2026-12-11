@@ -20,9 +20,20 @@ def _chromosome_sort_key(label):
     if name.lower().startswith("chr"):
         name = name[3:]
     try:
-        return (0, float(name), "")
+        value = float(name)
+        if np.isfinite(value):
+            return (0, value, "")
+        return (1, 0.0, name)
     except ValueError:
         return (1, 0.0, name)
+
+
+def _real_numeric(series, label):
+    """Reject complex values instead of silently discarding imaginary parts."""
+    numeric = pd.to_numeric(series, errors="raise")
+    if pd.api.types.is_complex_dtype(numeric.dtype):
+        raise ValueError("[ERROR]: {0} must contain real numbers.".format(label))
+    return numeric
 
 
 def _valid_p_values(values, label):
@@ -76,6 +87,9 @@ def manhattan(
             raise ValueError("[ERROR]: cmap_var must not be an empty list.")
     elif not isinstance(cmap_var, numbers.Real) or not np.isfinite(cmap_var) or cmap_var <= 0:
         raise ValueError("[ERROR]: cmap_var must be a finite positive number or nonempty list.")
+
+    if not isinstance(gap, numbers.Real) or not np.isfinite(gap) or gap < 0:
+        raise ValueError("[ERROR]: gap must be finite and nonnegative.")
 
     list_color = []
     if cmap:
@@ -141,8 +155,14 @@ def manhattan(
     if not isinstance(df_assoc[col_chr].dtype, pd.CategoricalDtype):
         chroms = sorted(df_assoc[col_chr].dropna().unique(), key=_chromosome_sort_key)
         df_assoc[col_chr] = pd.Categorical(df_assoc[col_chr], categories=chroms)
-    df_assoc[col_bp] = df_assoc[col_bp].astype(int)
-    p_vals = pd.to_numeric(df_assoc[col_p], errors="raise").to_numpy(
+    # Sort numeric coordinates without truncating fractional positions or
+    # casting large unsigned coordinates to a platform-dependent integer.
+    bp = _real_numeric(df_assoc[col_bp], col_bp)
+    bp_values = bp.to_numpy(dtype=float, na_value=np.nan)
+    if not np.isfinite(bp_values).all() or (bp_values < 0).any():
+        raise ValueError("[ERROR]: Positions must be finite and nonnegative.")
+    df_assoc[col_bp] = bp
+    p_vals = _real_numeric(df_assoc[col_p], col_p).to_numpy(
         dtype=float, na_value=np.nan
     )
     valid = _valid_p_values(p_vals, "SNPs")
@@ -165,8 +185,10 @@ def manhattan(
             last_ind + num for num in range(len(df_assoc[df_assoc[col_chr] == cChr]))
         ]
 
-    df_assoc["IND"] = list_ind
-    df_assoc["LOG_P"] = -np.log10(df_assoc[col_p])
+    # Use separate arrays so valid custom column names (IND, LOG_P, etc.)
+    # cannot collide with internal plotting coordinates.
+    positions = np.asarray(list_ind)
+    log_p_values = -np.log10(df_assoc[col_p].to_numpy(dtype=float))
 
     if is_ax:
         fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(12, 12))
@@ -176,13 +198,14 @@ def manhattan(
     x_ticks, x_labels = [], []
 
     for i, cChr in enumerate(df_assoc[col_chr].unique()):
-        ind = df_assoc[df_assoc[col_chr] == cChr]["IND"]
-        log_p = df_assoc[df_assoc[col_chr] == cChr]["LOG_P"]
+        mask = (df_assoc[col_chr] == cChr).to_numpy(dtype=bool)
+        ind = positions[mask]
+        log_p = log_p_values[mask]
 
         ax.scatter(
             ind, log_p, marker=".", s=point_size, color=list_color[i % len(list_color)], **kwargs
         )
-        x_ticks.append(ind.iloc[0] + (ind.iloc[-1] - ind.iloc[0]) / 2)
+        x_ticks.append(ind[0] + (ind[-1] - ind[0]) / 2)
         x_labels.append(cChr)
 
     # x_padding = len(list_ind) / 63
@@ -258,7 +281,7 @@ def qqplot(
     else:
         raw_p = pd.Series(assoc, dtype=object)
 
-    values = pd.to_numeric(raw_p, errors="raise").to_numpy(dtype=float, na_value=np.nan)
+    values = _real_numeric(raw_p, col_p).to_numpy(dtype=float, na_value=np.nan)
     p_vals = values[_valid_p_values(values, "p-values")]
     if len(p_vals) == 0:
         raise ValueError("[ERROR]: No p-values between 0 and 1 to plot (1 inclusive).")
