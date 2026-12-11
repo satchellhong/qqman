@@ -1,8 +1,12 @@
 # qqman for Python
 
-[![PyPI stable releases](https://img.shields.io/pypi/v/qqman)](https://pypi.org/project/qqman/) ![Documentation](https://img.shields.io/badge/docs-2.0.1-blue) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+[![TENSAXIS](https://img.shields.io/badge/TENSAXIS-tensaxis.com-183349)](https://tensaxis.com/)
 
-**Documentation for qqman 2.0.1.** This documentation-only patch restores the plot gallery and expands the legacy API and migration examples. The scientific calculations, public API, and dependency requirements are unchanged from 2.0.0. Version 2.x changes the default Manhattan plot coordinate system and the handling of raw zero p-values. For historical reproducibility, see the [1.x release history](https://pypi.org/project/qqman/#history) and [1.1.1 documentation](https://github.com/satchellhong/qqman/blob/b1b479e2e93c16a6674b9f10dd8c19b064c91c0b/README.md).
+An open-source research software project maintained under the [TENSAXIS](https://tensaxis.com/) brand. Original developer: Seokchol Hong. Existing contributor attribution and MIT licensing are preserved.
+
+[![PyPI stable releases](https://img.shields.io/pypi/v/qqman)](https://pypi.org/project/qqman/) ![Documentation](https://img.shields.io/badge/docs-2.0.2-blue) ![Python](https://img.shields.io/badge/python-3.8%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
+
+**Documentation for qqman 2.0.2.** This TENSAXIS branding and metadata patch preserves the Python source, scientific calculations, public API, and dependency requirements of 2.0.1. Version 2.x changes the default Manhattan plot coordinate system and the handling of raw zero p-values. For historical reproducibility, see the [1.x release history](https://pypi.org/project/qqman/#history) and [1.1.1 documentation](https://github.com/satchellhong/qqman/blob/b1b479e2e93c16a6674b9f10dd8c19b064c91c0b/README.md) or the [1.1.2 maintenance documentation](https://github.com/satchellhong/qqman/blob/maintenance/v1.1.2/README.md).
 
 A lightweight Python package for Manhattan and quantile–quantile (QQ) plots of genome-wide association study (GWAS) summary statistics. Inspired by [R qqman](https://github.com/stephenturner/qqman). The 2.x revision makes genomic spacing and significance representation explicit, including extremely small p-values.
 
@@ -12,7 +16,7 @@ A lightweight Python package for Manhattan and quantile–quantile (QQ) plots of
 
 ![QQ plot from the same synthetic association results](https://raw.githubusercontent.com/satchellhong/qqman/145a018ed4e2dff4a0d27c4aa14eb9030df627b5/static/images/v2/qqplot.png)
 
-These figures were generated with the released qqman 2.0.0 plotting functions on deterministic synthetic data (not real GWAS results). The calculations are unchanged in 2.0.1. See the [reproducible gallery script](https://github.com/satchellhong/qqman/blob/145a018ed4e2dff4a0d27c4aa14eb9030df627b5/docs/generate_gallery.py) for the input generation, colors and figure sizes.
+These figures were generated with the released qqman 2.0.0 plotting functions on deterministic synthetic data (not real GWAS results). The calculations are unchanged in 2.0.1 and 2.0.2. See the [reproducible gallery script](https://github.com/satchellhong/qqman/blob/145a018ed4e2dff4a0d27c4aa14eb9030df627b5/docs/generate_gallery.py) for the input generation, colors and figure sizes.
 
 ## Version selection and migration
 
@@ -27,7 +31,7 @@ Install the latest compatible stable version, or pin this documentation's versio
 
 ```bash
 python -m pip install qqman
-python -m pip install qqman==2.0.1
+python -m pip install qqman==2.0.2
 ```
 
 To upgrade an existing environment intentionally:
@@ -288,4 +292,7 @@ Record the package version, dependency versions, genome assembly, significance s
 
 ## Credits, citation and support
 
-Author: [Seokchol Hong](https://github.com/satchellhong). Thanks to Michael Denyer for the original maintenance work in [#4](https://github.com/satchellhong/qqman/pull/4) and [#5](https://github.com/satchellhong/qqman/pull/5), and all contributors. Cite the version actually used and the [PyPI project](https://pypi.org/project/qqman/) or [GitHub repository](https://github.com/satchellhong/qqman). Licensed under MIT. Report issues with a minimal non-sensitive example on [GitHub](https://github.com/satchellhong/qqman/issues). Do not post private genomic or patient data.
+Author: [Seokchol Hong](https://github.com/satchellhong). Maintained under [TENSAXIS](https://tensaxis.com/). Thanks to Michael Denyer for the original maintenance work in [#4](https://github.com/satchellhong/qqman/pull/4) and [#5](https://github.com/satchellhong/qqman/pull/5), and all contributors. Cite the Python software version actually used: [qqman 2.0.2 on PyPI](https://pypi.org/project/qqman/2.0.2/) and its version-specific archival DOI when available. The [2.0.1 Zenodo record](https://doi.org/10.5281/zenodo.25078519) identifies the earlier release, not 2.0.2. Cite Turner's R qqman when discussing that upstream project or its methods, not as a substitute for citing the Python implementation. Licensed under MIT. Report issues with a minimal non-sensitive example on [GitHub](https://github.com/satchellhong/qqman/issues). Do not post private genomic or patient data.
+
+
+Reference: Turner, S. D. (2018). *qqman: an R package for visualizing GWAS results using Q-Q and manhattan plots*. Journal of Open Source Software, 3(25), 731. https://doi.org/10.21105/joss.00731. The Python implementation originated independently in 2020, inspired by the earlier R project. No upstream endorsement or new statistical method is claimed.

@@ -1,6 +1,6 @@
 """Verify real PyPI upgrade/downgrade against the exact release artifacts.
 
-Run in an isolated CI Python environment with public qqman 1.1.1 or 2.0.0 installed.
+Run in an isolated CI Python environment with public qqman 1.1.1 or 2.0.1 installed.
 All plotting comparisons use valid inputs unaffected by intentional bug fixes.
 """
 import importlib.metadata as metadata
@@ -117,10 +117,10 @@ def main():
     sdist, = artifacts.glob("qqman-*.tar.gz")
     version = wheel.name.split("-")[1]
     baseline_version = metadata.version("qqman")
-    assert baseline_version in ("1.1.1", "2.0.0")
-    assert version == "2.0.1"
+    assert baseline_version in ("1.1.1", "2.0.1")
+    assert version == "2.0.2"
     baseline = subprocess_snapshot()
-    patch = baseline_version == "2.0.0"
+    patch = baseline_version == "2.0.1"
     baseline_current = subprocess_snapshot("current") if patch else None
     baseline_sources = package_source_hashes() if patch else None
     before = dep_versions()
@@ -137,8 +137,8 @@ def main():
         print("Upgrade and 36 legacy plot/API comparisons PASS:", artifact.name, flush=True)
         if patch:
             assert package_source_hashes() == baseline_sources, "Scientific source changed"
-            assert subprocess_snapshot("current") == baseline_current, "2.0.0 plotting behavior changed"
-            print("2.0.0 -> 2.0.1 source identity and 40 v2 plot/API comparisons PASS:", artifact.name, flush=True)
+            assert subprocess_snapshot("current") == baseline_current, "2.0.1 plotting behavior changed"
+            print("2.0.1 -> 2.0.2 source identity and 40 v2 plot/API comparisons PASS:", artifact.name, flush=True)
         subprocess.check_call([sys.executable, "-c", "from qqman import qqman; import matplotlib.pyplot as plt; ax=plt.subplots()[1]; qqman.qqplot(['1e-7890', '1'], ax=ax); assert ax.collections[0].get_offsets()[0,1] == 7890"], cwd=Path(__file__).resolve().parent)
         pip("install", "qqman==" + baseline_version)
         pip("check")
