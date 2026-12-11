@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from qqman import qqman
+from qqman import legacy as qqman
 from qqman.biostats import ppoints
 
 

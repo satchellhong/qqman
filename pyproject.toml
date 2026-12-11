@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "qqman"
-version = "1.1.1"
+version = "2.0.0"
 description = "Draws Manhattan plot and QQ plot using plink assoc output"
 readme = "README.md"
 license = {text = "MIT"}

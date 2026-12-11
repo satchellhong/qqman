@@ -1,6 +1,6 @@
 """Verify real PyPI upgrade/downgrade against the exact release artifacts.
 
-Run in an isolated CI Python environment with qqman==1.1.0 already installed.
+Run in an isolated CI Python environment with public qqman 1.1.1 installed.
 All plotting comparisons use valid inputs unaffected by intentional bug fixes.
 """
 import importlib.metadata as metadata
@@ -16,7 +16,10 @@ def snapshot():
     import matplotlib.pyplot as plt
     import numpy as np
     import pandas as pd
-    from qqman import qqman
+    if metadata.version('qqman').split('.')[0] == '2':
+        from qqman import legacy as qqman
+    else:
+        from qqman import qqman
 
     def extract(ax):
         return {
@@ -85,8 +88,9 @@ def main():
     wheel, = artifacts.glob("qqman-*.whl")
     sdist, = artifacts.glob("qqman-*.tar.gz")
     version = wheel.name.split("-")[1]
-    assert version != "1.1.0"
-    assert metadata.version("qqman") == "1.1.0"
+    baseline_version = metadata.version("qqman")
+    assert baseline_version == "1.1.1"
+    assert version.split(".")[0] == "2"
     baseline = subprocess_snapshot()
     before = dep_versions()
     print("Previous release installed with:", {k: before[k] for k in (
@@ -100,9 +104,10 @@ def main():
         assert dep_versions() == before, "Upgrade changed existing dependencies"
         assert subprocess_snapshot() == baseline, "Normal plotting behavior changed"
         print("Upgrade and 36 plot/API comparisons PASS:", artifact.name, flush=True)
-        pip("install", "qqman==1.1.0")
+        subprocess.check_call([sys.executable, "-c", "from qqman import qqman; import matplotlib.pyplot as plt; ax=plt.subplots()[1]; qqman.qqplot(['1e-7890', '1'], ax=ax); assert ax.collections[0].get_offsets()[0,1] == 7890"], cwd=Path(__file__).resolve().parent)
+        pip("install", "qqman==" + baseline_version)
         pip("check")
-        assert metadata.version("qqman") == "1.1.0"
+        assert metadata.version("qqman") == baseline_version
         assert dep_versions() == before, "Downgrade changed existing dependencies"
         assert subprocess_snapshot() == baseline, "Previous release no longer matches"
         print("Downgrade to original PyPI release PASS", flush=True)
