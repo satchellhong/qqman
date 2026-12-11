@@ -3,7 +3,7 @@ name: qqman validation
 on:
   workflow_call:
   push:
-    branches: [master, 'maintenance/v1.1.1', 'development/v2.0.0']
+    branches: [master, 'maintenance/v1.1.1', 'development/v2.0.0', 'maintenance/v2.0.1']
   pull_request:
     branches: [master]
 
@@ -75,6 +75,8 @@ jobs:
       - run: python -m twine check --strict dist/*
       - name: Check archive contents, metadata, and wheel RECORD integrity
         run: python tests/verify_release_artifacts.py dist
+      - name: Verify public README image links and actual image bytes
+        run: python tests/verify_readme_images.py
       - name: Test exact distribution wheel
         env:
           MPLBACKEND: Agg
@@ -95,7 +97,7 @@ jobs:
           python -m pip check
           cp -r tests "$RUNNER_TEMP/qqman-sdist-tests"
           cd "$RUNNER_TEMP"
-          python -c 'import importlib.metadata as m; assert m.version("qqman") == "2.0.0"; print("Installed exact source distribution:", m.version("qqman"))'
+          python -c 'import importlib.metadata as m; assert m.version("qqman") == "2.0.1"; print("Installed exact source distribution:", m.version("qqman"))'
           python -m pytest qqman-sdist-tests -q -W error
       - name: Repeat documentation examples against source-installed package
         run: python tests/check_readme_examples.py README.md dist/*.whl
@@ -148,6 +150,9 @@ jobs:
           python -c 'import os,shlex,subprocess,sys; subprocess.check_call([sys.executable,"-m","pip","install","qqman==1.1.1",*shlex.split(os.environ["DEPS"])])'
           python -m pip check
           cp tests/upgrade_compatibility.py "$RUNNER_TEMP/qqman-upgrade.py"
+          python "$RUNNER_TEMP/qqman-upgrade.py" "$PWD/dist"
+          python -m pip install "qqman==2.0.0"
+          python -m pip check
           python "$RUNNER_TEMP/qqman-upgrade.py" "$PWD/dist"
 
   r-reference:

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def check_metadata(raw, project, readme):
     m = BytesParser().parsebytes(raw)
     assert m["Name"] == project["name"], m["Name"]
-    assert m["Version"] == project["version"] == "2.0.0"
+    assert m["Version"] == project["version"]
     assert m["Requires-Python"] == project["requires-python"]
     assert m["Description-Content-Type"].startswith("text/markdown")
     assert m.get_payload(decode=True).decode("utf-8").strip() == readme.strip()
@@ -37,7 +37,7 @@ def main():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     version = project["version"]
-    assert version == "2.0.0"
+    assert version.split(".")[0] == "2" and len(version.split(".")) == 3
     wheel = dist / ("qqman-" + version + "-py3-none-any.whl")
     sdist = dist / ("qqman-" + version + ".tar.gz")
     assert set(dist.iterdir()) == {wheel, sdist}, "Unexpected distribution files"
@@ -75,7 +75,12 @@ def main():
         assert all(n.startswith(root) for n in files)
         for name, data in sources.items():
             assert s.extractfile(files[root + name]).read() == data, name
-        for name in ("README.md", "pyproject.toml", "LICENSE"):
+        gallery = sorted((ROOT / "static/images/v2").glob("*.png"))
+        assert len(gallery) == 5
+        for png in gallery:
+            name = png.relative_to(ROOT).as_posix()
+            assert s.extractfile(files[root + name]).read() == png.read_bytes(), name
+        for name in ("README.md", "pyproject.toml", "LICENSE", "docs/generate_gallery.py", "docs/MIGRATION_2.md"):
             assert s.extractfile(files[root + name]).read() == (ROOT / name).read_bytes(), name
         sm = check_metadata(s.extractfile(files[root + "PKG-INFO"]).read(), project, readme)
         for key in ("Name", "Version", "Requires-Python", "Requires-Dist",

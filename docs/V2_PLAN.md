@@ -1,6 +1,6 @@
 # qqman 2.0.0 — scientific/API revision plan
 
-**Status: 2.0.0 release-candidate verification.** The prior `2.0.0.dev0` implementation passed all 17 CI jobs, including actual R differential checks and the real PyPI 1.1.1 upgrade and rollback matrix ([run 48706370563](https://github.com/satchellhong/qqman/actions/runs/48706370563)). This document records the design and acceptance criteria. The exact 2.0.0 artifacts must pass the strengthened release gate before publication.
+**Status: 2.0.0 released.** The exact 2.0.0 artifacts passed all 17 CI jobs ([run 48706979346](https://github.com/satchellhong/qqman/actions/runs/48706979346)) and public PyPI digest verification ([publication run 48707458560](https://github.com/satchellhong/qqman/actions/runs/48707458560)). This document records the scientific design and acceptance criteria. The 2.0.1 documentation patch preserves the scientific implementation and adds gallery and legacy usage documentation with independent release verification.
 
 ## Scope and version policy
 
