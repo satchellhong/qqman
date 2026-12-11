@@ -1,0 +1,58 @@
+name: qqman validation
+
+on:
+  push:
+    branches: ['maintenance/v1.1.1']
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: '3.8', deps: 'numpy==1.23.5 pandas==1.5.3 matplotlib==3.7.0'}
+          - {python: '3.9', deps: 'pandas<3'}
+          - {python: '3.10', deps: 'pandas<3'}
+          - {python: '3.11', deps: 'pandas>=3,<4'}
+          - {python: '3.12', deps: 'pandas>=3,<4'}
+          - {python: '3.13', deps: 'pandas<3'}
+          - {python: '3.13', deps: 'pandas>=3,<4'}
+          - {python: '3.14', deps: 'pandas>=3,<4'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install and build
+        env:
+          DEPS: ${{ matrix.deps }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build pytest
+          python -c 'import os,shlex,subprocess,sys; subprocess.check_call([sys.executable,"-m","pip","install",*shlex.split(os.environ["DEPS"])])'
+          python -m build
+          python -m pip install dist/*.whl
+          python -m pip check
+      - name: Test installed wheel
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python -c 'import sys,numpy,pandas,matplotlib; print(sys.version,numpy.__version__,pandas.__version__,matplotlib.__version__)'
+          cp -r tests "$RUNNER_TEMP/qqman-tests"
+          cd "$RUNNER_TEMP"
+          python -m pytest qqman-tests -q -W error
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install uv
+      - run: uv lock --check
